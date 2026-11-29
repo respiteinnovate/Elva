@@ -385,6 +385,7 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .pw-field{display:block;margin:0 0 12px}
 .pw-field span{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
 .pw-field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:400 16px var(--font-body);color:var(--ink);background:var(--surface)}
+.pw-terms{font-size:13px;color:#5a6773;margin:10px 0 0;text-align:center}.pw-terms a{color:#1f7a74}
 .pw-show{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px;cursor:pointer}.pw-show input{width:18px;height:18px}
 .pw-field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pw-err{color:#8E1A29;font-size:14px;margin:0 0 12px}
@@ -6068,8 +6069,9 @@ window.RecChainMap =
         '<label class="pw-show"><input type="checkbox" id="pwShow"> Show password</label>' +
         '<p class="pw-err" id="pwErr" role="alert"' + (err ? '' : ' hidden') + '>' + esc2(err || '') + '</p>' +
         '<button type="button" class="pw-btn primary" data-act="email">' + (si ? 'Sign in' : 'Create account') + '</button></form>' +
+        (si ? '' : '<p class="pw-terms">By creating an account you agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>') +
         demoNote('Demo mode: no real account is created and nothing is charged. Signing in only remembers this email in this browser.') +
-        '<button type="button" class="pw-link" data-act="toggleauth">' + (si ? 'New here? Create an account' : 'Already have an account? Sign in') + '</button>' +
+        '<button type="button" class="pw-link" data-act="toggleauth" data-to="' + (si ? 'signup' : 'signin') + '">' + (si ? 'New here? Create an account' : 'Already have an account? Sign in') + '</button>' +
         (!si && pwMode !== 'signin' ? '<button type="button" class="pw-link" data-act="back">Back</button>' : '');
     } else if (pwStep === 'sent') {
       h = '<div class="pw-ok" aria-hidden="true">&#9993;</div><h2 id="pwT">Check your email</h2><p class="pw-lead">We sent a sign-in link to <b>' + esc2(pwSent) + '</b>. Open it on this device and you will come straight back to your map. The link works once and lasts 15 minutes.</p>' +
@@ -6129,12 +6131,14 @@ window.RecChainMap =
     }).then(function () { A.draft.clear(); syncAcct(); pwOpen('done'); }, function (e) { busy(false, btn); pwErrShow((e && e.message) || 'Payment did not go through. You have not been charged.'); });
   }
   PWB.addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-act]'); if (!b || pwBusy) return; var act = b.getAttribute('data-act');
+    var b = e.target.closest('button[data-act]'); if (!b) return; var act = b.getAttribute('data-act');
+    if (pwBusy && act !== 'toggleauth' && act !== 'later' && act !== 'back') return;
+    if (act === 'toggleauth' || act === 'back') pwBusy = false;
     if (act === 'start') pwOpen('account', 'unlock');
     else if (act === 'later') pwClose();
     else if (act === 'back') pwOpen('pitch');
     else if (act === 'again') pwOpen('account');
-    else if (act === 'toggleauth') { pwAuth = pwAuth === 'signin' ? 'signup' : 'signin'; pwRender(); var f = $('#pwEmail'); if (f) f.focus(); }
+    else if (act === 'toggleauth') { pwAuth = b.getAttribute('data-to') === 'signin' ? 'signin' : 'signup'; pwRender(); var f = $('#pwEmail'); if (f) f.focus(); }
     else if (act === 'google') { busy(true, b); A.signInGoogle().then(afterAuth, function () { busy(false, b); pwErrShow('Could not sign in with Google.'); }); }
     else if (act === 'email') doEmail();
     else if (act === 'pay') doPay(b);

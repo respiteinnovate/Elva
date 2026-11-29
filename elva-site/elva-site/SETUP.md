@@ -52,7 +52,7 @@ Then **Deploys > Trigger deploy**.
 3. Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 4. You return to the app unlocked; the map appears under **My maps** where you can rename it or start a new one.
 5. Check Stripe > Payments for the test payment and Webhooks for a green 200.
-6. Sign in from a different browser to see your saved maps. (The Google button shows only once you set the two Google variables; to hide it, set `google: false` in `public/elva-backend.js`.)
+6. Sign in from a different browser to see your saved maps. (The Google button is hidden until you set `google: true` in `public/elva-backend.js` and add the two Google variables.)
 
 ## 7. Go live
 Turn off Test mode in Stripe, create live keys and a new live webhook (same URL and events), swap `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Netlify, redeploy, and make one real $29 purchase yourself (you can refund it).

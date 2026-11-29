@@ -2,8 +2,11 @@
 (function () {
   function api(path, opts) {
     opts = opts || {};
-    return fetch('/api' + path, { method: opts.method || 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Elva': '1' }, body: opts.body })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); });
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : 0;
+    return fetch('/api' + path, { method: opts.method || 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Elva': '1' }, body: opts.body, signal: ctl ? ctl.signal : undefined })
+      .catch(function (e) { throw new Error('We could not reach the server. Please check your connection and try again.'); })
+      .then(function (r) { clearTimeout(timer); return r; })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('Something went wrong on our side (error ' + r.status + '). Please try again in a minute.')); e.status = r.status; throw e; } return j; }); });
   }
   var never = function () { return new Promise(function () { }); };
   var qs = new URLSearchParams(location.search), sid = qs.get('session_id');
@@ -31,5 +34,5 @@
     },
     draft: { save: function (s) { ls('elva.draft', s); }, take: function () { return ls('elva.draft'); }, clear: function () { ls('elva.draft', null); } }
   };
-  window.ELVA_CONFIG = Object.assign({ demo: false, google: true }, window.ELVA_CONFIG || {});   /* set google: false to hide the Google button */
+  window.ELVA_CONFIG = Object.assign({ demo: false, google: false }, window.ELVA_CONFIG || {});   /* set google: true here once Google sign-in is set up in Netlify */
 })();

@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coaching Session | Elva</title><meta name="description" content="A one-to-one 60-minute coaching session to talk over what your Elva map means for you, your pain journey, and what you can do next."><meta name="robots" content="index, follow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Manrope:wght@500;600&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;background:#F6F2EB;color:#1c2a36;font:18px/1.7 'DM Sans',system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+.w{max-width:780px;margin:0 auto;padding:28px 20px 70px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px}
+.top a{color:#1f7a74;font-weight:600;text-decoration:none}.logo{font:600 27px Manrope,'DM Sans',sans-serif;letter-spacing:.16em;color:#1c2a36!important}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#1f7a74;margin:0 0 10px}
+h1{font:500 clamp(34px,5.5vw,50px)/1.15 Manrope,'DM Sans',sans-serif;letter-spacing:-.035em;margin:0 0 16px}
+h2{font:600 24px/1.3 Manrope,'DM Sans',sans-serif;margin:44px 0 12px}.lead{font-size:20px;color:#33434f;margin:0 0 8px}
+ul{padding-left:0;list-style:none;margin:0}li{position:relative;padding:12px 0 12px 30px;border-bottom:1px solid #e2dccf}li:last-child{border-bottom:0}
+li:before{content:"";position:absolute;left:4px;top:23px;width:10px;height:10px;border-radius:50%;background:#1f7a74}
+.card{background:#fff;border:1px solid #e2dccf;border-radius:20px;padding:26px 24px;margin:34px 0;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.price{font:600 44px/1 Manrope,'DM Sans',sans-serif}.price small{display:block;font:400 16px/1.5 'DM Sans',sans-serif;color:#5a6773;margin-top:8px}
+.btn{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:99px;background:#1f7a74;color:#fff;font:600 17px 'DM Sans',sans-serif;padding:16px 28px;cursor:pointer;box-shadow:0 8px 22px rgba(31,122,116,.28);text-decoration:none}
+.btn:hover{background:#186560}.btn[disabled]{opacity:.6;cursor:wait}.err{color:#a12a2a;margin:12px 0 0;min-height:1em;font-size:16px}
+.note{background:#E5EEEA;border-radius:14px;padding:16px 18px;font-size:16px;margin:26px 0}
+footer{margin-top:50px;color:#5a6773;font-size:15px}footer a{margin-right:14px;color:#1f7a74}a{color:#1f7a74}</style></head><body><div class="w">
+<div class="top"><a class="logo" href="/">ELVA</a><a href="/app/">Open the Body Map</a></div>
+<p class="eyebrow">One-to-one coaching</p><h1>Coaching Session</h1>
+<p class="lead">A one-to-one session to talk over what your map means for you and what you can do, what has worked and what has not, and how to bring it forward in your healing.</p>
+<div class="card"><div class="price">$99<small>60 minutes &middot; one-off session</small></div>
+<div><button class="btn" id="book" type="button">Book your session</button><p class="err" id="err" role="alert"></p></div></div>
+<p>After you pay, I will email you to arrange a time that works for you.</p>
+<h2>What we do in the session</h2>
+<ul>
+<li><b>Your lines and current body status.</b> We talk through them in line with your results, and what they mean for you.</li>
+<li><b>Your pain journey so far.</b> What has worked, what has not, and how to bring new insights to your care practitioners and care team.</li>
+<li><b>Support on your journey.</b> Helping you open up your views of your treatment, so you can have a more open-minded view of it.</li>
+<li><b>Gait analysis, if required.</b> It is included in the session.</li>
+<li><b>Typical issues and questions.</b> For example rib flare and hyperextended knees.</li>
+<li><b>Resources.</b> Meditations and different types of breathing techniques.</li>
+<li><b>Your map, fully updated.</b> We go through it together so nothing is missing.</li>
+</ul>
+<h2>Who it is for</h2>
+<p>Anyone who has used the Elva Body Map and would like help using the platform, understanding what their map means for them, and deciding what to do next, including when they are carrying it on their own and when there is a way to bring it to their care team.</p>
+<div class="note"><b>Please note:</b> this session is support and education. It does not diagnose or treat any condition, it makes no medical promises, and it does not replace your doctor or care team. It is offered as a single session.</div>
+<p>Questions before you book? Email <a href="mailto:lisamichellesorensen@gmail.com">lisamichellesorensen@gmail.com</a>. You can ask for a full refund at any time before the session takes place, or within 14 days of purchase (see the <a href="/terms/">Terms</a>).</p>
+<script>
+(function(){var b=document.getElementById('book'),e=document.getElementById('err');
+if(location.search.indexOf('canceled')>-1)e.textContent='Payment was cancelled. You have not been charged.';
+b.addEventListener('click',function(){b.disabled=true;e.textContent='';
+fetch('/api/coaching/checkout',{method:'POST',headers:{'X-Elva':'1'}}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'');location.href=j.url;});})
+.catch(function(x){b.disabled=false;e.textContent=(x&&x.message)||'We could not start the payment. You have not been charged. Please try again, or email lisamichellesorensen@gmail.com.';});});})();
+</script><footer><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms and Conditions</a><a href="/">Home</a></footer></div></body></html>

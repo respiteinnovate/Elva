@@ -9,6 +9,7 @@ import emailVerify from '../netlify/functions/auth-email-verify.mjs';
 import gStart from '../netlify/functions/auth-google-start.mjs';
 import gCb from '../netlify/functions/auth-google-callback.mjs';
 import pwAuth from '../netlify/functions/auth-password.mjs';
+import coaching from '../netlify/functions/coaching-checkout.mjs';
 import checkout from '../netlify/functions/checkout.mjs';
 import verify from '../netlify/functions/checkout-verify.mjs';
 import webhook from '../netlify/functions/stripe-webhook.mjs';
@@ -159,4 +160,19 @@ test('password: sign up, sign in, wrong password, no leaks, lock-out', async () 
   assert.equal((await P({ mode: 'signup', email: 'g@example.com', password: 'takeover attempt 1' })).status, 409);
   for (let i = 0; i < 8; i++) await P({ mode: 'signin', email: 'pw@example.com', password: 'guess number ' + i });
   assert.equal((await P({ mode: 'signin', email: 'pw@example.com', password: 'correct horse 9' })).status, 429);
+});
+
+test('coaching: starts a $99 checkout with no sign-in, and never grants membership', async () => {
+  const seen = []; const ff = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { seen.push({ u: String(u), b: String(o && o.body) }); return new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 }); };
+  try {
+    assert.equal((await coaching(req('/api/coaching/checkout', { method: 'POST', app: false }))).status, 403);
+    const r = await coaching(req('/api/coaching/checkout', { method: 'POST' }));
+    assert.equal(r.status, 200); assert.match((await r.json()).url, /^https:\/\/checkout\.stripe\.com\//);
+    const b = new URLSearchParams(seen[0].b);
+    assert.equal(b.get('line_items[0][price_data][unit_amount]'), '9900'); assert.equal(b.get('metadata[product]'), 'coaching');
+    assert.equal(b.get('success_url'), SITE + '/coaching/thanks/'); assert.equal(b.get('client_reference_id'), null);
+  } finally { globalThis.fetch = ff; }
+  const { grantMembership } = await import('../netlify/functions/_member.mjs');
+  assert.equal(await grantMembership({ payment_status: 'paid', mode: 'payment', client_reference_id: 'x@y.co', metadata: { product: 'coaching' } }), null);
 });

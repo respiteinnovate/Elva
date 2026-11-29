@@ -2,6 +2,7 @@
 import { getUser, putUser, normEmail } from './_lib.mjs';
 export async function grantMembership(session) {
   if (!session || session.payment_status !== 'paid' || session.mode !== 'payment') return null;
+  if (session.metadata && session.metadata.product === 'coaching') return null;   /* a coaching session is not a Body Map membership */
   const email = normEmail(session.client_reference_id || (session.metadata && session.metadata.email));
   if (!email) return null;
   const u = (await getUser(email)) || { email, provider: 'email', createdAt: Date.now() };
