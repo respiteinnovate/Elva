@@ -15,6 +15,7 @@
     auth: {
       current: function () { return ready.then(function () { return api('/me'); }).then(function (j) { return j.user; }); },
       signInEmail: function (email) { return api('/auth/email/start', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function () { return { pending: true }; }); },
+      signInPassword: function (mode, email, password) { return api('/auth/password', { method: 'POST', body: JSON.stringify({ mode: mode, email: email, password: password }) }).then(function (j) { return j.user; }); },
       signInGoogle: function () { location.href = '/api/auth/google/start'; return never(); },
       signOut: function () { return api('/logout', { method: 'POST' }); }
     },

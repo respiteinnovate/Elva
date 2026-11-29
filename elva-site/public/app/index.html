@@ -385,6 +385,7 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .pw-field{display:block;margin:0 0 12px}
 .pw-field span{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
 .pw-field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:400 16px var(--font-body);color:var(--ink);background:var(--surface)}
+.pw-show{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px;cursor:pointer}.pw-show input{width:18px;height:18px}
 .pw-field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pw-err{color:#8E1A29;font-size:14px;margin:0 0 12px}
 .pw-demo{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:var(--page);color:var(--ink-2);font-size:13px;line-height:1.5}
@@ -4364,6 +4365,12 @@ window.RecChainMap =
     auth: {
       current: function () { var e = get('elva.user'); return e ? { email: e, provider: (users()[e] || {}).provider || 'email' } : null; },
       signInEmail: function (email) { return signIn(email, 'email'); },
+      signInPassword: function (mode, email, pw) {
+        email = String(email || '').trim().toLowerCase(); var all = users(), u = all[email], h = 'p:' + btoa(unescape(encodeURIComponent(pw)));
+        if (mode === 'signup') { if (u && u.pw) return Promise.reject(new Error('An account with this email already exists. Please sign in instead.')); return signIn(email, 'password').then(function (r) { var a = users(); a[email].pw = h; set('elva.users', a); return r; }); }
+        if (!u || u.pw !== h) return Promise.reject(new Error('That email and password do not match.'));
+        return signIn(email, u.provider || 'password');
+      },
       signInGoogle: function () { return signIn('google.demo.member@example.com', 'google'); },
       signOut: function () { del('elva.user'); return Promise.resolve(); }
     },
@@ -4408,6 +4415,7 @@ window.RecChainMap =
     maps: function () { sortMaps(); return S.maps.slice(); },
     /* a real back end emails a sign-in link and answers { pending: true }; the person is signed in when they open it */
     signInEmail: function (email) { return wrap(B.auth.signInEmail(email)).then(function (u) { return u && u.pending ? u : afterAuth(u); }); },
+    signInPassword: function (mode, email, pw) { return wrap(B.auth.signInPassword(mode, email, pw)).then(afterAuth); },
     signInGoogle: function () { return wrap(B.auth.signInGoogle()).then(afterAuth); },
     signOut: function () { return wrap(B.auth.signOut()).then(function () { S.user = null; S.member = false; S.maps = []; }); },
     checkout: function () { return wrap(B.billing.checkout(S.user)).then(function (r) { if (!r || !r.paid) throw new Error('Payment was not completed.'); return loadSession(); }); },
@@ -5990,7 +5998,7 @@ window.RecChainMap =
   }
 
   /* ---------- accounts, paywall and the "My maps" dashboard (all storage / payment details live in account.js) ---------- */
-  var A = window.ElvaAccount, paywalled = false, currentMapId = null, lastSig = '', saveTimer = null, loading = false, pwStep = '', pwMode = 'unlock', pwOpener = null, pwBusy = false, pwSent = '';
+  var A = window.ElvaAccount, paywalled = false, currentMapId = null, lastSig = '', saveTimer = null, loading = false, pwStep = '', pwMode = 'unlock', pwAuth = 'signup', pwOpener = null, pwBusy = false, pwSent = '';
   var GOOGLE_G = '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
   function locked() { return !!(A && A.gated() && !A.isMember() && paywalled); }
   function blankSnap() { return { order: [], sel: {}, intake: { q1: '', q2: '', q3: '' } }; }
@@ -6051,15 +6059,18 @@ window.RecChainMap =
         '<ul class="pw-list"><li>' + esc2(P.plan) + '</li><li>Unlimited body maps</li><li>All future updates included</li></ul>' +
         '<button type="button" class="pw-btn primary" data-act="start">Unlock for ' + esc2(P.price) + '</button><button type="button" class="pw-link" data-act="later">Not now</button>';
     } else if (pwStep === 'account') {
-      var si = pwMode === 'signin';
-      h = '<p class="pw-eyebrow">' + (si ? 'Welcome back' : 'Step 1 of 2') + '</p><h2 id="pwT">' + (si ? 'Sign in' : 'Create your account') + '</h2>' +
+      var si = pwAuth === 'signin';
+      h = '<p class="pw-eyebrow">' + (si ? 'Welcome back' : (pwMode === 'signin' ? 'New here' : 'Step 1 of 2')) + '</p><h2 id="pwT">' + (si ? 'Sign in' : 'Create your account') + '</h2>' +
         '<p class="pw-lead">' + (si ? 'Sign in to open your saved maps.' : 'Your map is saved to your account, so you can come back to it any time.') + '</p>' +
         '<button type="button" class="pw-btn" data-act="google">' + GOOGLE_G + 'Continue with Google</button><div class="pw-or">or</div>' +
         '<form id="pwForm" novalidate><label class="pw-field"><span>Email</span><input type="email" id="pwEmail" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>' +
+        '<label class="pw-field"><span>Password</span><input type="password" id="pwPass" autocomplete="' + (si ? 'current-password' : 'new-password') + '" placeholder="' + (si ? 'Your password' : 'At least 8 characters') + '"></label>' +
+        '<label class="pw-show"><input type="checkbox" id="pwShow"> Show password</label>' +
         '<p class="pw-err" id="pwErr" role="alert"' + (err ? '' : ' hidden') + '>' + esc2(err || '') + '</p>' +
-        '<button type="button" class="pw-btn primary" data-act="email">Continue with email</button></form>' +
+        '<button type="button" class="pw-btn primary" data-act="email">' + (si ? 'Sign in' : 'Create account') + '</button></form>' +
         demoNote('Demo mode: no real account is created and nothing is charged. Signing in only remembers this email in this browser.') +
-        (si ? '' : '<button type="button" class="pw-link" data-act="back">Back</button>');
+        '<button type="button" class="pw-link" data-act="toggleauth">' + (si ? 'New here? Create an account' : 'Already have an account? Sign in') + '</button>' +
+        (!si && pwMode !== 'signin' ? '<button type="button" class="pw-link" data-act="back">Back</button>' : '');
     } else if (pwStep === 'sent') {
       h = '<div class="pw-ok" aria-hidden="true">&#9993;</div><h2 id="pwT">Check your email</h2><p class="pw-lead">We sent a sign-in link to <b>' + esc2(pwSent) + '</b>. Open it on this device and you will come straight back to your map. The link works once and lasts 15 minutes.</p>' +
         '<button type="button" class="pw-link" data-act="again">Use a different email</button>';
@@ -6081,7 +6092,7 @@ window.RecChainMap =
   }
   function pwOpen(step, mode) {
     if (PW.hidden) pwOpener = document.activeElement;
-    pwStep = step; if (mode) pwMode = mode; pwBusy = false; PW.hidden = false; pwRender(); syncAcct();
+    pwStep = step; if (mode) { pwMode = mode; pwAuth = mode === 'signin' ? 'signin' : 'signup'; } pwBusy = false; PW.hidden = false; pwRender(); syncAcct();
     setTimeout(function () { var f = PWB.querySelector('input') || PWB.querySelector('.pw-btn.primary') || PWB.querySelector('button'); try { (f || PW.firstElementChild).focus(); } catch (e) { } }, 30);
   }
   function pwClose() {
@@ -6105,9 +6116,10 @@ window.RecChainMap =
   }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
   function doEmail() {
-    var v = ($('#pwEmail').value || '').trim();
+    var v = ($('#pwEmail').value || '').trim(), pw = $('#pwPass') ? $('#pwPass').value : '';
     if (!validEmail(v)) { pwErrShow('Please enter a valid email address.'); $('#pwEmail').focus(); return; }
-    pwErrShow(''); busy(true); A.signInEmail(v).then(function (r) { if (r && r.pending) { pwSent = v; pwBusy = false; pwOpen('sent'); } else afterAuth(); }, function (e) { busy(false); pwErrShow((e && e.message) || 'Could not sign in. Please try again.'); });
+    if (pw.length < 8) { pwErrShow(pwAuth === 'signin' && !pw ? 'Please enter your password.' : 'Your password needs at least 8 characters.'); $('#pwPass').focus(); return; }
+    pwErrShow(''); busy(true); A.signInPassword(pwAuth, v, pw).then(function () { afterAuth(); }, function (e) { busy(false); pwErrShow((e && e.message) || 'Could not sign in. Please try again.'); });
   }
   function doPay(btn) {
     busy(true, btn); pwErrShow('');
@@ -6122,6 +6134,7 @@ window.RecChainMap =
     else if (act === 'later') pwClose();
     else if (act === 'back') pwOpen('pitch');
     else if (act === 'again') pwOpen('account');
+    else if (act === 'toggleauth') { pwAuth = pwAuth === 'signin' ? 'signup' : 'signin'; pwRender(); var f = $('#pwEmail'); if (f) f.focus(); }
     else if (act === 'google') { busy(true, b); A.signInGoogle().then(afterAuth, function () { busy(false, b); pwErrShow('Could not sign in with Google.'); }); }
     else if (act === 'email') doEmail();
     else if (act === 'pay') doPay(b);
@@ -6129,7 +6142,8 @@ window.RecChainMap =
     else if (act === 'cont') { PW.hidden = true; syncAcct(); }
     else if (act === 'maps') { PW.hidden = true; openDash(); }
   });
-  PWB.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pwEmail') { e.preventDefault(); doEmail(); } });
+  PWB.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.target.id === 'pwEmail' || e.target.id === 'pwPass')) { e.preventDefault(); doEmail(); } });
+  PWB.addEventListener('change', function (e) { if (e.target.id === 'pwShow') $('#pwPass').type = e.target.checked ? 'text' : 'password'; });
   PWB.addEventListener('submit', function (e) { e.preventDefault(); });
   $('#pwX').addEventListener('click', pwClose);
   PW.addEventListener('click', function (e) { if (e.target === PW) pwClose(); });
@@ -6227,7 +6241,8 @@ window.RecChainMap =
     } else if (A.gated() && A.user() && !(d && d.order && d.order.length)) openDash();
     else if (A.gated() && d && d.order && d.order.length) {
       loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open');
-    }
+    } else if (A.gated() && !A.user() && location.hash === '#sign-in') pwOpen('account', 'signin');
+    if (location.hash === '#sign-in') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   }, function () { syncAcct(); });
   window.ElvaAccountUI = { openPaywall: openPaywall, locked: locked, openDash: openDash, currentMapId: function () { return currentMapId; }, flush: persistNow };
   window.bodyMap = { viewSvg: viewSvg, nodeMapSvg: nodeMapSvg,

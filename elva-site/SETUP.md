@@ -37,8 +37,8 @@ Site configuration > Environment variables. Add:
 |---|---|
 | SITE_URL | your site address |
 | SESSION_SECRET | any random 40+ characters (a password generator is fine) |
-| RESEND_API_KEY | from step 4 |
-| MAIL_FROM | from step 4 |
+| RESEND_API_KEY | optional: only if you add email-link sign-in later (not used by the app now) |
+| MAIL_FROM | optional, same as above |
 | GOOGLE_CLIENT_ID | from step 3 |
 | GOOGLE_CLIENT_SECRET | from step 3 |
 | STRIPE_SECRET_KEY | from step 2 |
@@ -64,3 +64,6 @@ Rebuild `body-map.html` as usual, then run `node scripts/make-index.mjs path/to/
 - Members and maps are stored in Netlify Blobs (built in, nothing to set up).
 - Refunds: refund in Stripe, then set the person's member flag off (ask a developer; there is no admin screen yet).
 - Run `npm install && npm test` to run the 11 backend tests.
+
+## Sign-in methods
+People sign up with an email and a password (8+ characters) or with Google. Passwords are stored only as salted hashes, and 8 wrong guesses lock an address for 15 minutes. There is no password-reset email, because that needs an email service: someone who forgets their password can use Google sign-in with the same address only if they originally joined with Google. Add email-link or reset later if you want it.

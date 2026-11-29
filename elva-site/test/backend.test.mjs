@@ -8,6 +8,7 @@ import emailStart from '../netlify/functions/auth-email-start.mjs';
 import emailVerify from '../netlify/functions/auth-email-verify.mjs';
 import gStart from '../netlify/functions/auth-google-start.mjs';
 import gCb from '../netlify/functions/auth-google-callback.mjs';
+import pwAuth from '../netlify/functions/auth-password.mjs';
 import checkout from '../netlify/functions/checkout.mjs';
 import verify from '../netlify/functions/checkout-verify.mjs';
 import webhook from '../netlify/functions/stripe-webhook.mjs';
@@ -138,4 +139,24 @@ test('maps: bad input is refused', async () => {
   for (const bad of [{ id: '../x', name: 'a', data: MAP().data }, { id: 'ok', name: 'a' }, { id: 'ok', name: 'a', data: { order: 'x', sel: {}, intake: {} } }, { id: 'ok', name: 'a', data: { order: [], sel: { x: 'y'.repeat(300000) }, intake: {} } }])
     assert.equal((await maps(req('/api/maps', { method: 'POST', body: { map: bad }, cookie: c }))).status, 400);
   const long = (await (await maps(req('/api/maps', { method: 'POST', body: { map: { ...MAP(), name: 'n'.repeat(200) } }, cookie: c }))).json()).map.name; assert.equal(long.length, 60);
+});
+
+test('password: sign up, sign in, wrong password, no leaks, lock-out', async () => {
+  const P = (b, o = {}) => pwAuth(req('/api/auth/password', { method: 'POST', body: b, ...o }));
+  assert.equal((await P({ mode: 'signup', email: 'nope', password: 'longenough1' })).status, 400);
+  assert.equal((await P({ mode: 'signup', email: 'a@b.co', password: 'short' })).status, 400);
+  assert.equal((await P({ mode: 'signup', email: 'a@b.co', password: 'longenough1' }, { app: false })).status, 403);
+  const up = await P({ mode: 'signup', email: 'Pw@Example.com ', password: 'correct horse 9' });
+  assert.equal(up.status, 200); const ck = cookieFrom(up); assert.ok(ck);
+  const m = await (await me(req('/api/me', { cookie: ck }))).json();
+  assert.equal(m.user.email, 'pw@example.com'); assert.equal(JSON.stringify(m).includes('hash'), false);
+  const rec = await getUser('pw@example.com'); assert.ok(rec.pw.hash && rec.pw.salt); assert.equal(JSON.stringify(rec).includes('correct horse'), false);
+  assert.equal((await P({ mode: 'signup', email: 'pw@example.com', password: 'another one 1' })).status, 409);
+  assert.equal((await P({ mode: 'signin', email: 'pw@example.com', password: 'correct horse 9' })).status, 200);
+  assert.equal((await P({ mode: 'signin', email: 'pw@example.com', password: 'wrong password' })).status, 401);
+  assert.equal((await P({ mode: 'signin', email: 'nobody@example.com', password: 'wrong password' })).status, 401);
+  await putUser({ email: 'g@example.com', provider: 'google', member: false, createdAt: 1 });
+  assert.equal((await P({ mode: 'signup', email: 'g@example.com', password: 'takeover attempt 1' })).status, 409);
+  for (let i = 0; i < 8; i++) await P({ mode: 'signin', email: 'pw@example.com', password: 'guess number ' + i });
+  assert.equal((await P({ mode: 'signin', email: 'pw@example.com', password: 'correct horse 9' })).status, 429);
 });
