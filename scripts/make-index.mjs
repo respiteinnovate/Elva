@@ -10,5 +10,6 @@ if (!html.includes('/elva-backend.js')) {
   html = html.slice(0, i) + tag + html.slice(i);
 }
 if (!/<!doctype html>/i.test(html)) html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n' + html + '\n</body></html>';
+html = html.split('https://elvahealth.netlify.app/#build-body-map').join('/#build-body-map');
 fs.mkdirSync('public/app',{recursive:true}); fs.writeFileSync('public/app/index.html', html);
 console.log('public/app/index.html written (' + html.length + ' bytes)');
