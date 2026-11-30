@@ -13,7 +13,7 @@ async function checkPw(pw, rec) {
 }
 const cookieRes = (u) => json({ user: publicUser(u) }, 200, { 'Set-Cookie': sessionCookie(u.email) });
 
-export default async (req) => {
+async function handle(req) {
   if (req.method !== 'POST') return fail(405, 'Method not allowed');
   if (!sameSiteRequest(req)) return fail(403, 'Forbidden');
   let b; try { b = await req.json(); } catch (e) { return fail(400, 'Invalid request'); }
@@ -41,4 +41,14 @@ export default async (req) => {
   }
   if (g.n) await guard.delete(gk);
   return cookieRes(u);
+}
+export default async (req) => {
+  try { return await handle(req); }
+  catch (e) {
+    console.error('auth-password failed:', e && e.stack || e);
+    const m = String(e && e.message || '');
+    if (/SESSION_SECRET/.test(m)) return fail(500, 'Setup problem: SESSION_SECRET is missing or too short in the Netlify settings (it needs 24 or more characters).');
+    if (/blobs|MissingBlobs|token|siteID/i.test(m + (e && e.name || ''))) return fail(500, 'Setup problem: Netlify storage is not available for this site yet.');
+    return fail(500, 'Something went wrong on our side. Please try again in a minute.');
+  }
 };

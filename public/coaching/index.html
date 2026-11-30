@@ -1,27 +1,170 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coaching Session | Elva</title><meta name="description" content="A one-to-one 60-minute coaching session to talk over what your Elva map means for you, your pain journey, and what you can do next."><meta name="robots" content="index, follow">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Manrope:wght@500;600&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;background:#F6F2EB;color:#1c2a36;font:18px/1.7 'DM Sans',system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-.w{max-width:780px;margin:0 auto;padding:28px 20px 70px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px}
-.top a{color:#1f7a74;font-weight:600;text-decoration:none}.logo{font:600 27px Manrope,'DM Sans',sans-serif;letter-spacing:.16em;color:#1c2a36!important}
-.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#1f7a74;margin:0 0 10px}
-h1{font:500 clamp(34px,5.5vw,50px)/1.15 Manrope,'DM Sans',sans-serif;letter-spacing:-.035em;margin:0 0 16px}
-h2{font:600 24px/1.3 Manrope,'DM Sans',sans-serif;margin:44px 0 12px}.lead{font-size:20px;color:#33434f;margin:0 0 8px}
-ul{padding-left:0;list-style:none;margin:0}li{position:relative;padding:12px 0 12px 30px;border-bottom:1px solid #e2dccf}li:last-child{border-bottom:0}
-li:before{content:"";position:absolute;left:4px;top:23px;width:10px;height:10px;border-radius:50%;background:#1f7a74}
-.card{background:#fff;border:1px solid #e2dccf;border-radius:20px;padding:26px 24px;margin:34px 0;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.price{font:600 44px/1 Manrope,'DM Sans',sans-serif}.price small{display:block;font:400 16px/1.5 'DM Sans',sans-serif;color:#5a6773;margin-top:8px}
-.btn{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:99px;background:#1f7a74;color:#fff;font:600 17px 'DM Sans',sans-serif;padding:16px 28px;cursor:pointer;box-shadow:0 8px 22px rgba(31,122,116,.28);text-decoration:none}
-.btn:hover{background:#186560}.btn[disabled]{opacity:.6;cursor:wait}.err{color:#a12a2a;margin:12px 0 0;min-height:1em;font-size:16px}
-.note{background:#E5EEEA;border-radius:14px;padding:16px 18px;font-size:16px;margin:26px 0}
-footer{margin-top:50px;color:#5a6773;font-size:15px}footer a{margin-right:14px;color:#1f7a74}a{color:#1f7a74}</style></head><body><div class="w">
-<div class="top"><a class="logo" href="/">ELVA</a><a href="/app/">Open the Body Map</a></div>
-<p class="eyebrow">One-to-one coaching</p><h1>Coaching Session</h1>
-<p class="lead">A one-to-one session to talk over what your map means for you and what you can do, what has worked and what has not, and how to bring it forward in your healing.</p>
-<div class="card"><div class="price">$99<small>60 minutes &middot; one-off session</small></div>
-<div><button class="btn" id="book" type="button">Book your session</button><p class="err" id="err" role="alert"></p></div></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow"><meta name="theme-color" content="#f6f2ea"><meta name="description" content="A one-to-one 60-minute coaching session to talk over what your Elva map means for you, your pain journey, and what you can do next."><title>Coaching Session | Elva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+      --paper: #f6f2ea;
+      --white: #ffffff;
+      --teal-50: #edf3f1;
+      --teal-100: #d9e7e3;
+      --teal-300: #abc8c1;
+      --teal-500: #7ca79f;
+      --teal-600: #547e79;
+      --teal-700: #416763;
+      --teal-900: #2b3d4e;
+      --ink: #2b3d4e;
+      --ink-soft: #506477;
+      --line: #e7e0d3;
+      --max: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--teal-500); outline-offset: 3px; border-radius: 6px; }
+    .wrap { width: min(var(--max), calc(100% - 64px)); margin: 0 auto; }
+
+    /* Beta announcement banner */
+    .beta-banner {
+      display: flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      background: var(--teal-900);
+      color: #fff;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.4;
+      transition: background .2s ease;
+    }
+    .beta-banner:hover { background: var(--teal-700); }
+    .beta-banner .arrow { margin-left: 7px; color: var(--teal-300); }
+    .beta-banner:focus-visible { outline-offset: -3px; }
+
+    /* Header */
+    .header { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .logo { font-family: Manrope, sans-serif; font-weight: 600; font-size: 27px; letter-spacing: .16em; color: var(--ink); }
+    .logo svg { display: block; height: 52px; width: auto; }
+    .footer .logo svg { height: 46px; }
+    .nav { display: flex; align-items: center; gap: 36px; color: var(--ink-soft); font-size: 14px; }
+    .nav a:hover { color: var(--teal-600); }
+    .nav-cta, .nav-anchor, .nav-signin { white-space: nowrap; }
+    .nav-signin { padding: 10px 22px; border: 1px solid var(--teal-300); border-radius: 99px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.2; transition: .2s; }
+    .nav .nav-signin:hover { border-color: #1f7a74; color: #1f7a74; }
+    @media (max-width: 460px) { .nav-signin { padding: 8px 16px; font-size: 13px; } }
+    .nav-cta { padding: 12px 20px; border: 1px solid #1f7a74; border-radius: 99px; background: #1f7a74; color: #fff; font-weight: 600; transition: .2s; }
+    .nav .nav-cta:hover { background: #186560; border-color: #186560; color: #fff; }
+
+        .hero-band { background: #e0ebe7; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: #1f7a74; font-size: 12px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; margin-bottom: 30px; }
+    .eyebrow::before { display: none; }
+    .eyebrow.center { justify-content: center; }
+    h1 { font-family: Manrope, sans-serif; font-weight: 500; font-size: clamp(38px, 4.3vw, 56px); letter-spacing: -.04em; line-height: 1.15; margin: 0; max-width: 560px; }
+    h1 em, .hero-sub em { font-style: normal; color: var(--teal-600); }
+      h1 { font-size: 40px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 99px; padding: 15px 23px; font-size: 14px; font-weight: 600; transition: .2s ease; }
+    .btn-primary { color: #fff; background: #1f7a74; box-shadow: 0 8px 22px rgba(31,122,116,.28); }
+    .btn-primary:hover { background: #186560; transform: translateY(-1px); }
+    .btn-quiet { color: var(--ink-soft); padding-left: 5px; padding-top: 15px; padding-bottom: 15px; }
+    .btn-quiet:hover { color: var(--teal-600); }
+    .btn .arrow { margin-left: 10px; }
+    .btn-navy { background: var(--ink); color: #fff; }
+    .btn-navy:hover { background: #1f2e3b; }
+      .btn { padding: 13px 19px; }
+    .footer .logo svg { height: 46px; }
+    .footer { padding: 42px 0; background: #fff; border-top: 1px solid var(--line); }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .footer-note { color: #6b8a8d; font-size: 13px; }
+    .footer-legal { max-width: 440px; text-align: right; line-height: 1.55; }
+    .footer-note.tagline { margin-top: 8px; }
+    .footer-links { display: flex; gap: 24px; color: var(--ink-soft); font-size: 13px; }
+    .footer-links a:hover { color: var(--teal-600); }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+      .footer-legal { text-align: left; }
+      .footer-links { flex-wrap: wrap; gap: 15px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; }
+    .footer-links a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    .footer-note { color: #6b8a8d; font-size: 13px; }
+    .footer-note.tagline { margin-top: 8px; }
+    .footer-legal { max-width: 440px; text-align: right; line-height: 1.55; }
+      .footer-legal { text-align: left; }
+    .footer-links { display: flex; gap: 24px; color: var(--ink-soft); font-size: 13px; }
+    .footer-links a:hover { color: var(--teal-600); }
+      .footer-links { flex-wrap: wrap; gap: 15px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; }
+    .footer-links a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .footer .logo svg { height: 46px; }
+@media (max-width: 900px) {
+      .wrap { width: min(var(--max), calc(100% - 40px)); }
+      .header { height: 74px; }
+      .nav { gap: 18px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+      .footer-legal { text-align: left; }
+}
+@media (max-width: 460px) {
+      .logo svg { height: 36px; }
+      .nav-cta { padding: 10px 12px; font-size: 12px; }
+      .nav { gap: 10px; font-size: 11px; }
+      .nav-cta { font-size: 11px; padding: 9px 11px; }
+      .nav-anchor { white-space: normal; max-width: 84px; line-height: 1.25; text-align: right; }
+      h1 { font-size: 40px; }
+      .btn { padding: 13px 19px; }
+      .footer-links { flex-wrap: wrap; gap: 15px; }
+}
+@media (max-width: 380px) {
+      .logo svg { height: 30px; }
+      .nav { gap: 8px; font-size: 10px; }
+      .nav-cta { font-size: 10px; padding: 8px 9px; }
+      .nav-anchor { max-width: 72px; }
+}
+.nav-signin { padding: 10px 22px; border: 1px solid var(--teal-300); border-radius: 99px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.2; transition: .2s; }
+.nav .nav-signin:hover { border-color: #1f7a74; color: #1f7a74; }
+@media (max-width: 460px) { .nav-signin { padding: 8px 16px; font-size: 13px; } }
+
+.page-hero{padding:64px 0 56px}.page-hero h1{max-width:760px}.page-hero .eyebrow{margin-bottom:22px}
+.page-hero .lead{font:500 clamp(18px,1.8vw,21px)/1.5 Manrope,sans-serif;letter-spacing:-.015em;color:var(--teal-600);margin:22px 0 0;max-width:640px}
+.page-hero .updated{color:var(--ink-soft);font-size:14px;margin:18px 0 0}
+.page-body{padding:56px 0 88px}.doc{max-width:760px;margin:0 auto}
+.doc h2{font:600 22px/1.3 Manrope,sans-serif;letter-spacing:-.025em;margin:40px 0 10px;color:var(--ink)}.doc h2:first-child{margin-top:0}
+.doc p,.doc li{color:var(--ink-soft);font-size:16px;line-height:1.75;margin:0 0 12px}.doc ul{padding-left:22px;margin:0 0 12px}
+.doc a{color:#1f7a74;text-decoration:underline;text-decoration-color:var(--teal-300);text-underline-offset:3px}
+.doc a.btn{color:#fff;text-decoration:none}
+.note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal-500);border-radius:14px;padding:18px 22px;margin:0 0 28px;color:var(--ink-soft);font-size:15px;line-height:1.7}
+.note b{color:var(--ink)}
+.price-card{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal-300);border-radius:18px;padding:30px 32px;margin:0 0 36px;box-shadow:0 14px 40px rgba(43,61,78,.06)}
+.price{font:500 46px/1 Manrope,sans-serif;letter-spacing:-.04em;color:var(--ink)}.price small{display:block;font:400 15px/1.5 'DM Sans',sans-serif;letter-spacing:0;color:var(--ink-soft);margin-top:10px}
+button.btn{border:0;cursor:pointer;font-family:inherit}button.btn[disabled]{opacity:.6;cursor:wait}
+.err{color:#a12a2a;margin:12px 0 0;min-height:1em;font-size:15px}
+.tick{list-style:none;padding:0!important;background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 26px!important;margin:0 0 20px}
+.tick li{position:relative;padding:15px 0 15px 28px;margin:0;border-bottom:1px solid var(--line)}.tick li:last-child{border-bottom:0}
+.tick li:before{content:"";position:absolute;left:2px;top:25px;width:9px;height:9px;border-radius:50%;background:#1f7a74}
+.tick b{color:var(--ink)}
+@media(max-width:900px){.page-hero{padding:40px 0 38px}.page-body{padding:40px 0 64px}.price-card{padding:24px 22px}}
+</style></head><body>
+<div class="wrap"><header class="header"><a class="logo" href="/" aria-label="Elva home"><svg xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true" viewBox="-12 -84.0 355.9 130.0"><path d="M7 0V-72H53V-62.15H17.45V-41.95H47V-32.1H17.45V-9.85H53V0ZM82 0V-72H92.45V-9.85H125.05V0ZM166.45 0 143.05 -72H153.9L173.85 -10.55L194.05 -72H204.9L181.5 0ZM223.4 0 246.8 -72H261.85L285.25 0H274.4L269.05 -16.25H239.5L234.25 0ZM265.85 -26.05 254.2 -61.55 242.7 -26.05Z" fill="#2b3d4e"/><path d="M312.05 0V-11.05H323.1V0Z" fill="#7ca79f"/><path d="M0.0 18.0 L3.3 18.2 L6.6 18.5 L9.8 18.8 L13.1 19.3 L16.4 19.8 L19.7 20.3 L23.0 20.8 L26.2 21.3 L29.5 21.8 L32.8 22.3 L36.1 22.8 L39.4 23.2 L42.6 23.5 L45.9 23.8 L49.2 24.0 L52.5 24.2 L55.8 24.2 L59.1 24.2 L62.3 24.1 L65.6 23.9 L68.9 23.6 L72.2 23.3 L75.5 22.8 L78.7 22.3 L82.0 21.7 L85.3 21.1 L88.6 20.4 L91.9 19.6 L95.1 18.8 L98.4 18.0 L101.7 17.2 L105.0 16.3 L108.3 15.5 L111.5 14.7 L114.8 13.9 L118.1 13.1 L121.4 12.4 L124.7 11.8 L127.9 11.2 L131.2 10.7 L134.5 10.3 L137.8 9.9 L141.1 9.7 L144.3 9.5 L147.6 9.5 L150.9 9.5 L154.2 9.7 L157.5 9.9 L160.7 10.3 L164.0 10.7 L167.3 11.2 L170.6 11.8 L173.9 12.4 L177.2 13.1 L180.4 13.9 L183.7 14.7 L187.0 15.5 L190.3 16.3 L193.6 17.2 L196.8 18.0 L200.1 18.8 L203.4 19.6 L206.7 20.4 L210.0 21.1 L213.2 21.7 L216.5 22.3 L219.8 22.8 L223.1 23.3 L226.4 23.6 L229.6 23.9 L232.9 24.1 L236.2 24.2 L239.5 24.2 L242.8 24.2 L246.0 24.0 L249.3 23.8 L252.6 23.5 L255.9 23.2 L259.2 22.8 L262.4 22.3 L265.7 21.8 L269.0 21.3 L272.3 20.8 L275.6 20.3 L278.8 19.8 L282.1 19.3 L285.4 18.8 L288.7 18.5 L292.0 18.2 L295.2 18.0" fill="none" stroke="#7ca79f" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M0.0 30.0 L3.3 30.9 L6.6 31.4 L9.8 31.8 L13.1 32.2 L16.4 32.5 L19.7 32.7 L23.0 32.9 L26.2 33.1 L29.5 33.2 L32.8 33.3 L36.1 33.3 L39.4 33.2 L42.6 33.1 L45.9 32.9 L49.2 32.6 L52.5 32.3 L55.8 32.0 L59.1 31.6 L62.3 31.2 L65.6 30.7 L68.9 30.2 L72.2 29.7 L75.5 29.2 L78.7 28.6 L82.0 28.1 L85.3 27.5 L88.6 27.0 L91.9 26.5 L95.1 26.1 L98.4 25.6 L101.7 25.2 L105.0 24.9 L108.3 24.6 L111.5 24.4 L114.8 24.2 L118.1 24.2 L121.4 24.1 L124.7 24.2 L127.9 24.3 L131.2 24.5 L134.5 24.7 L137.8 25.0 L141.1 25.4 L144.3 25.8 L147.6 26.3 L150.9 26.8 L154.2 27.3 L157.5 27.9 L160.7 28.5 L164.0 29.1 L167.3 29.7 L170.6 30.4 L173.9 31.0 L177.2 31.6 L180.4 32.1 L183.7 32.7 L187.0 33.2 L190.3 33.6 L193.6 34.0 L196.8 34.4 L200.1 34.7 L203.4 34.9 L206.7 35.1 L210.0 35.2 L213.2 35.2 L216.5 35.2 L219.8 35.1 L223.1 34.9 L226.4 34.7 L229.6 34.5 L232.9 34.2 L236.2 33.8 L239.5 33.5 L242.8 33.1 L246.0 32.6 L249.3 32.2 L252.6 31.8 L255.9 31.3 L259.2 30.9 L262.4 30.5 L265.7 30.1 L269.0 29.8 L272.3 29.5 L275.6 29.3 L278.8 29.1 L282.1 29.0 L285.4 28.9 L288.7 29.0 L292.0 29.2 L295.2 30.0" fill="none" stroke="#9cbfb7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<nav class="nav" aria-label="Main navigation"><a class="nav-signin" href="/app/#sign-in">Sign in</a></nav></header></div>
+<main><div class="hero-band"><section class="page-hero wrap"><div class="eyebrow">One-to-one coaching</div><h1>Coaching Session</h1><p class="lead">A one-to-one session to talk over what your map means for you and what you can do, what has worked and what has not, and how to bring it forward in your healing.</p></section></div>
+<section class="page-body"><div class="wrap"><div class="doc">
+
+<div class="price-card"><div class="price">$99<small>60 minutes &middot; one-off session</small></div>
+<div><button class="btn btn-primary" id="book" type="button">Book your session</button><p class="err" id="err" role="alert"></p></div></div>
 <p>After you pay, I will email you to arrange a time that works for you.</p>
 <h2>What we do in the session</h2>
-<ul>
+<ul class="tick">
 <li><b>Your lines and current body status.</b> We talk through them in line with your results, and what they mean for you.</li>
 <li><b>Your pain journey so far.</b> What has worked, what has not, and how to bring new insights to your care practitioners and care team.</li>
 <li><b>Support on your journey.</b> Helping you open up your views of your treatment, so you can have a more open-minded view of it.</li>
@@ -40,4 +183,10 @@ if(location.search.indexOf('canceled')>-1)e.textContent='Payment was cancelled. 
 b.addEventListener('click',function(){b.disabled=true;e.textContent='';
 fetch('/api/coaching/checkout',{method:'POST',headers:{'X-Elva':'1'}}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'');location.href=j.url;});})
 .catch(function(x){b.disabled=false;e.textContent=(x&&x.message)||'We could not start the payment. You have not been charged. Please try again, or email lisamichellesorensen@gmail.com.';});});})();
-</script><footer><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms and Conditions</a><a href="/">Home</a></footer></div></body></html>
+</script>
+</div></div></section></main>
+<footer class="footer"><div class="wrap footer-inner"><div><a class="logo" href="/" aria-label="Elva home"><svg xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true" viewBox="-12 -84.0 355.9 130.0"><path d="M7 0V-72H53V-62.15H17.45V-41.95H47V-32.1H17.45V-9.85H53V0ZM82 0V-72H92.45V-9.85H125.05V0ZM166.45 0 143.05 -72H153.9L173.85 -10.55L194.05 -72H204.9L181.5 0ZM223.4 0 246.8 -72H261.85L285.25 0H274.4L269.05 -16.25H239.5L234.25 0ZM265.85 -26.05 254.2 -61.55 242.7 -26.05Z" fill="#2b3d4e"/><path d="M312.05 0V-11.05H323.1V0Z" fill="#7ca79f"/><path d="M0.0 18.0 L3.3 18.2 L6.6 18.5 L9.8 18.8 L13.1 19.3 L16.4 19.8 L19.7 20.3 L23.0 20.8 L26.2 21.3 L29.5 21.8 L32.8 22.3 L36.1 22.8 L39.4 23.2 L42.6 23.5 L45.9 23.8 L49.2 24.0 L52.5 24.2 L55.8 24.2 L59.1 24.2 L62.3 24.1 L65.6 23.9 L68.9 23.6 L72.2 23.3 L75.5 22.8 L78.7 22.3 L82.0 21.7 L85.3 21.1 L88.6 20.4 L91.9 19.6 L95.1 18.8 L98.4 18.0 L101.7 17.2 L105.0 16.3 L108.3 15.5 L111.5 14.7 L114.8 13.9 L118.1 13.1 L121.4 12.4 L124.7 11.8 L127.9 11.2 L131.2 10.7 L134.5 10.3 L137.8 9.9 L141.1 9.7 L144.3 9.5 L147.6 9.5 L150.9 9.5 L154.2 9.7 L157.5 9.9 L160.7 10.3 L164.0 10.7 L167.3 11.2 L170.6 11.8 L173.9 12.4 L177.2 13.1 L180.4 13.9 L183.7 14.7 L187.0 15.5 L190.3 16.3 L193.6 17.2 L196.8 18.0 L200.1 18.8 L203.4 19.6 L206.7 20.4 L210.0 21.1 L213.2 21.7 L216.5 22.3 L219.8 22.8 L223.1 23.3 L226.4 23.6 L229.6 23.9 L232.9 24.1 L236.2 24.2 L239.5 24.2 L242.8 24.2 L246.0 24.0 L249.3 23.8 L252.6 23.5 L255.9 23.2 L259.2 22.8 L262.4 22.3 L265.7 21.8 L269.0 21.3 L272.3 20.8 L275.6 20.3 L278.8 19.8 L282.1 19.3 L285.4 18.8 L288.7 18.5 L292.0 18.2 L295.2 18.0" fill="none" stroke="#7ca79f" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M0.0 30.0 L3.3 30.9 L6.6 31.4 L9.8 31.8 L13.1 32.2 L16.4 32.5 L19.7 32.7 L23.0 32.9 L26.2 33.1 L29.5 33.2 L32.8 33.3 L36.1 33.3 L39.4 33.2 L42.6 33.1 L45.9 32.9 L49.2 32.6 L52.5 32.3 L55.8 32.0 L59.1 31.6 L62.3 31.2 L65.6 30.7 L68.9 30.2 L72.2 29.7 L75.5 29.2 L78.7 28.6 L82.0 28.1 L85.3 27.5 L88.6 27.0 L91.9 26.5 L95.1 26.1 L98.4 25.6 L101.7 25.2 L105.0 24.9 L108.3 24.6 L111.5 24.4 L114.8 24.2 L118.1 24.2 L121.4 24.1 L124.7 24.2 L127.9 24.3 L131.2 24.5 L134.5 24.7 L137.8 25.0 L141.1 25.4 L144.3 25.8 L147.6 26.3 L150.9 26.8 L154.2 27.3 L157.5 27.9 L160.7 28.5 L164.0 29.1 L167.3 29.7 L170.6 30.4 L173.9 31.0 L177.2 31.6 L180.4 32.1 L183.7 32.7 L187.0 33.2 L190.3 33.6 L193.6 34.0 L196.8 34.4 L200.1 34.7 L203.4 34.9 L206.7 35.1 L210.0 35.2 L213.2 35.2 L216.5 35.2 L219.8 35.1 L223.1 34.9 L226.4 34.7 L229.6 34.5 L232.9 34.2 L236.2 33.8 L239.5 33.5 L242.8 33.1 L246.0 32.6 L249.3 32.2 L252.6 31.8 L255.9 31.3 L259.2 30.9 L262.4 30.5 L265.7 30.1 L269.0 29.8 L272.3 29.5 L275.6 29.3 L278.8 29.1 L282.1 29.0 L285.4 28.9 L288.7 29.0 L292.0 29.2 L295.2 30.0" fill="none" stroke="#9cbfb7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<div class="footer-note tagline">A river of connections.</div>
+<div class="footer-links"><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms and Conditions</a><a href="/coaching/">Coaching</a></div></div>
+<div class="footer-note footer-legal">© <span id="year"></span> Elva &nbsp;·&nbsp; Elva is an educational body-mapping tool and does not provide medical diagnoses or treatment.</div></div></footer>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script></body></html>
