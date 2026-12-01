@@ -21,7 +21,7 @@ export default async (req) => {
   if (!env('STRIPE_SECRET_KEY')) return fail(503, 'Payments are not configured.');
   const params = {
     mode: 'payment', customer_email: u.email, client_reference_id: u.email, 'metadata[email]': u.email,
-    success_url: siteUrl() + '/app/?session_id={CHECKOUT_SESSION_ID}', cancel_url: siteUrl() + '/app/?canceled=1',
+    success_url: siteUrl(req) + '/app/?session_id={CHECKOUT_SESSION_ID}', cancel_url: siteUrl(req) + '/app/?canceled=1',
     'payment_intent_data[description]': PLAN_NAME, 'payment_intent_data[metadata][email]': u.email
   };
   if (env('STRIPE_PRICE_ID')) { params['line_items[0][price]'] = env('STRIPE_PRICE_ID'); params['line_items[0][quantity]'] = '1'; }

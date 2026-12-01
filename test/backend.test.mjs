@@ -11,6 +11,7 @@ import gCb from '../netlify/functions/auth-google-callback.mjs';
 import pwAuth from '../netlify/functions/auth-password.mjs';
 import coaching from '../netlify/functions/coaching-checkout.mjs';
 import checkout from '../netlify/functions/checkout.mjs';
+import guest from '../netlify/functions/checkout-guest.mjs';
 import verify from '../netlify/functions/checkout-verify.mjs';
 import webhook from '../netlify/functions/stripe-webhook.mjs';
 import maps from '../netlify/functions/maps.mjs';
@@ -175,4 +176,43 @@ test('coaching: starts a $99 checkout with no sign-in, and never grants membersh
   } finally { globalThis.fetch = ff; }
   const { grantMembership } = await import('../netlify/functions/_member.mjs');
   assert.equal(await grantMembership({ payment_status: 'paid', mode: 'payment', client_reference_id: 'x@y.co', metadata: { product: 'coaching' } }), null);
+});
+
+test('guest checkout: pay first, then claim the account with a password', async () => {
+  assert.equal((await guest(req('/api/checkout/guest', { method: 'POST', app: false }))).status, 403);
+  let body; fakeFetch({ 'POST api.stripe.com/v1/checkout/sessions': async (init) => { body = new URLSearchParams(init.body); return { body: { id: 'cs_test_g1', url: 'https://checkout.stripe.com/c/pay/cs_test_g1' } }; } });
+  const r = await guest(req('/api/checkout/guest', { method: 'POST' })); assert.equal(r.status, 200);
+  assert.equal(body.get('line_items[0][price_data][unit_amount]'), '2900'); assert.equal(body.get('customer_email'), null); assert.equal(body.get('client_reference_id'), null);
+  assert.equal(body.get('success_url'), SITE + '/app/?session_id={CHECKOUT_SESSION_ID}');
+  const paid = (o = {}) => fakeFetch({ 'GET api.stripe.com/v1/checkout/sessions/cs_test_g1': async () => ({ body: { id: 'cs_test_g1', mode: 'payment', payment_status: 'paid', amount_total: 2900, customer_details: { email: 'New.Buyer@Example.com' }, metadata: { product: 'lifetime', guest: '1' }, ...o } }) });
+  paid({ payment_status: 'unpaid' });
+  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_test_g1'))).json()).member, false);
+  paid();
+  const v = await (await verify(req('/api/checkout/verify?session_id=cs_test_g1'))).json();
+  assert.deepEqual(v, { member: true, claim: true, email: 'new.buyer@example.com' });
+  /* nobody else can take the paid email: no claim code, or a wrong one, is refused */
+  const bad = (claim) => pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signup', email: 'new.buyer@example.com', password: 'longenough1', claim } }));
+  assert.equal((await bad(undefined)).status, 409); assert.equal((await bad('cs_test_other')).status, 409);
+  assert.equal((await getUser('new.buyer@example.com')).pw, undefined);
+  const ok = await bad('cs_test_g1'); assert.equal(ok.status, 200);
+  const c = cookieFrom(ok); assert.ok(c);
+  const who = await (await me(req('/api/me', { cookie: c }))).json(); assert.equal(who.member, true);
+  assert.equal((await getUser('new.buyer@example.com')).pending, undefined);
+  /* after that the same payment cannot be claimed again, and the password works for sign-in */
+  assert.equal((await bad('cs_test_g1')).status, 409);
+  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_test_g1'))).json()).claim, undefined);
+  assert.equal((await pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signin', email: 'new.buyer@example.com', password: 'longenough1' } }))).status, 200);
+});
+test('guest checkout: a webhook that arrives first gives the same result; an existing account just gets unlocked', async () => {
+  const ev = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_test_g2', mode: 'payment', payment_status: 'paid', amount_total: 2900, customer_details: { email: 'early@example.com' }, metadata: { product: 'lifetime', guest: '1' } } } });
+  assert.equal((await webhook(req('/api/stripe/webhook', { method: 'POST', app: false, raw: ev, headers: { 'stripe-signature': stripeSig(ev) } }))).status, 200);
+  assert.equal((await getUser('early@example.com')).member, true);
+  fakeFetch({ 'GET api.stripe.com/v1/checkout/sessions/cs_test_g2': async () => ({ body: JSON.parse(ev).data.object }) });
+  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_test_g2'))).json()).claim, true);
+  await pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signup', email: 'old@example.com', password: 'longenough1' } }));
+  const ev2 = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_test_g3', mode: 'payment', payment_status: 'paid', customer_details: { email: 'old@example.com' }, metadata: { product: 'lifetime', guest: '1' } } } });
+  await webhook(req('/api/stripe/webhook', { method: 'POST', app: false, raw: ev2, headers: { 'stripe-signature': stripeSig(ev2) } }));
+  const o = await getUser('old@example.com'); assert.equal(o.member, true); assert.ok(o.pw, 'keeps the existing password');
+  fakeFetch({ 'GET api.stripe.com/v1/checkout/sessions/cs_test_g3': async () => ({ body: JSON.parse(ev2).data.object }) });
+  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_test_g3'))).json()).claim, undefined);
 });

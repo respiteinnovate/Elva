@@ -11,7 +11,7 @@ export default async (req) => {
   if (!env('STRIPE_SECRET_KEY')) return fail(503, 'Payments are not configured.');
   const params = {
     mode: 'payment', 'metadata[product]': 'coaching',
-    success_url: siteUrl() + '/coaching/thanks/', cancel_url: siteUrl() + '/coaching/?canceled=1',
+    success_url: siteUrl(req) + '/coaching/thanks/', cancel_url: siteUrl(req) + '/?canceled=1#pricing',
     'payment_intent_data[description]': COACHING_NAME, 'payment_intent_data[metadata][product]': 'coaching',
     'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(COACHING_CENTS),
     'line_items[0][price_data][product_data][name]': COACHING_NAME, 'line_items[0][quantity]': '1'

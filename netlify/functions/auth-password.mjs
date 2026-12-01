@@ -29,6 +29,11 @@ async function handle(req) {
 
   if (mode === 'signup') {
     if (u && u.pw) return fail(409, 'An account with this email already exists. Please sign in instead.');
+    if (u && u.pending) {   /* paid before making an account: only the browser that paid holds the session id */
+      if (typeof b.claim !== 'string' || !u.stripeSessionId || b.claim !== u.stripeSessionId) return fail(409, 'This email has already paid. Please open the page you were sent to right after paying, to choose your password.');
+      const rec = await hashPw(pw); delete u.pending; u.provider = 'password'; u.pw = rec;
+      return cookieRes(await putUser(u));
+    }
     if (u) return fail(409, 'This email is already used with another sign-in method. Please use that method to sign in.');
     const rec = await hashPw(pw);
     const nu = await putUser({ email, provider: 'password', member: false, createdAt: now, pw: rec });

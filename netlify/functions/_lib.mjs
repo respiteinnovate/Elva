@@ -6,7 +6,12 @@ export const PRICE_CENTS = 2900;
 export const PLAN_NAME = 'Elva Body Map: Lifetime Founding Member Access';
 export const SESSION_DAYS = 30;
 
-export function siteUrl() { return String(env('SITE_URL') || '').replace(/\/+$/, ''); }
+/* The site's own address: your own SITE_URL if you set one, otherwise the address Netlify gives every site (URL), otherwise the address the request came to. */
+export function siteUrl(req) {
+  let u = env('SITE_URL') || env('URL') || '';
+  if (!u && req && req.url) { try { u = new URL(req.url).origin; } catch (e) { u = ''; } }
+  return String(u).replace(/\/+$/, '');
+}
 
 /* ---- storage (Netlify Blobs; tests inject an in-memory store) ---- */
 export async function store(name) {
@@ -52,7 +57,7 @@ export function readCookie(req, name) {
   return null;
 }
 export function cookie(name, value, maxAgeSec) {
-  const secure = siteUrl().startsWith('https://') ? '; Secure' : '';
+  const base = String(env('SITE_URL') || env('URL') || ''); const secure = base.startsWith('http://') ? '' : '; Secure';
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
 }
 export const clearCookie = (name) => cookie(name, '', 0);

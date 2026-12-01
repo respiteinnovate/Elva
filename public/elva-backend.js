@@ -11,14 +11,20 @@
   var never = function () { return new Promise(function () { }); };
   var qs = new URLSearchParams(location.search), sid = qs.get('session_id');
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
-  var ready = sid ? api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { }).then(function () { try { history.replaceState(null, '', location.pathname); } catch (e) { } })
+  var claim = null;
+  /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
+  var ready = sid ? api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
     : Promise.resolve().then(function () { if (qs.get('canceled')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } } });
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; }
+  ready = ready.then(function () { if (!claim) claim = ls('elva.claim'); window.ELVA_CLAIM = claim || null; });
   window.ElvaBackend = {
     auth: {
       current: function () { return ready.then(function () { return api('/me'); }).then(function (j) { return j.user; }); },
       signInEmail: function (email) { return api('/auth/email/start', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function () { return { pending: true }; }); },
-      signInPassword: function (mode, email, password) { return api('/auth/password', { method: 'POST', body: JSON.stringify({ mode: mode, email: email, password: password }) }).then(function (j) { return j.user; }); },
+      signInPassword: function (mode, email, password) {
+        var b = { mode: mode, email: email, password: password }; if (mode === 'signup' && claim && String(email).trim().toLowerCase() === claim.email) b.claim = claim.sid;
+        return api('/auth/password', { method: 'POST', body: JSON.stringify(b) }).then(function (j) { if (b.claim) { claim = null; window.ELVA_CLAIM = null; ls('elva.claim', null); } return j.user; });
+      },
       signInGoogle: function () { location.href = '/api/auth/google/start'; return never(); },
       signOut: function () { return api('/logout', { method: 'POST' }); }
     },
