@@ -365,7 +365,16 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .rc-sec{margin-top:14px}
 /* paywall, account and dashboard */
 .lock-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface);font-size:15px}
+.exp-wrap{position:relative;display:inline-block}
+.exp-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:260px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px}
+.exp-menu[hidden]{display:none}
+.exp-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:12px 14px;font:500 15px/1.3 var(--font-body);color:var(--ink,#2C4457);cursor:pointer}
+.exp-menu button:hover,.exp-menu button:focus-visible{background:var(--accent-soft,#E3EFED);outline:none}
 .lock-bar[hidden]{display:none}
+.lock-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border:0;border-top:3px solid var(--accent);border-radius:0;box-shadow:0 -6px 22px rgba(0,0,0,.14);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));font-size:14.5px;line-height:1.4}
+.lock-bar .btn{border-radius:99px;padding:10px 22px;font-weight:600;white-space:nowrap}
+body.has-lock{padding-bottom:120px}
+body.recs-open .lock-bar{display:none}
 .pw-back{position:fixed;inset:0;z-index:70;background:rgba(34,50,60,.5);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .pw-back[hidden]{display:none}
 .pw-card{position:relative;width:100%;max-width:440px;background:var(--surface);border-radius:20px;padding:34px 30px 28px;box-shadow:0 20px 60px rgba(20,40,50,.28);outline:none}
@@ -501,7 +510,10 @@ html:has(body.dash-open){background:#fff}
 .site-bar-in{max-width:1200px;margin:0 auto;height:88px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .site-logo{display:block;line-height:0}
 .site-logo .brand{height:52px;margin:0}
-.site-nav{display:flex;align-items:center;gap:10px}
+.site-nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 10px}
+.site-nav .btn{border-radius:99px;border:1px solid #A9C9C3;background:#fff;color:var(--ink,#2C4457);padding:10px 22px;font-size:14px;font-weight:500;line-height:1.2;min-height:0;white-space:nowrap}
+.site-nav .btn:hover{border-color:#1f7a74;color:#1f7a74}
+@media (max-width:460px){.site-nav .btn{padding:8px 16px;font-size:13px}}
 @media (max-width:520px){.site-bar-in{height:64px}.site-logo .brand{height:36px}}
 .rc-tw{overflow-x:auto}
 .rc-areas{margin:8px 0 4px}
@@ -529,11 +541,11 @@ html:has(body.dash-open){background:#fff}
       <p>Take the time to mark every spot where you feel pain or tension, from head to toe. Select each exact spot on the front, side and back of the body, hands and feet. Zoom in for fine detail. <a class="guide-link" href="/#build-body-map" target="_blank" rel="noopener noreferrer">Body Map guide</a></p>
     </div>
     <div class="actions">
-      <button class="btn" id="btnExport">Export</button>
+      <span class="exp-wrap"><button class="btn" id="btnExport" aria-haspopup="menu" aria-expanded="false">Export &#9662;</button><div class="exp-menu" id="expMenu" role="menu" hidden><button type="button" role="menuitem" id="expMap">My map (PDF)</button><button type="button" role="menuitem" id="expClin">Clinical summary for my care team (PDF)</button></div></span>
       <button class="btn danger" id="btnReset">Reset</button>
     </div>
   </header>
-  <div class="lock-bar" id="lockBar" hidden role="status"><span>Your first line is on the map. Unlock to keep going.</span><button type="button" class="btn primary" id="lockGo">Unlock for $29</button></div>
+  <div class="lock-bar" id="lockBar" hidden role="status"><span><b>Your first connection is ready.</b> Keep marking spots. Unlock for $29, once, to read what each line means, get your recommendations, save your maps, and download your PDF and clinical summary.</span><button type="button" class="btn primary" id="lockGo">Unlock for $29</button></div>
   <main class="layout">
     <section class="stage-col" aria-label="Body illustration">
       <div class="tabs" id="tabs" role="tablist" aria-label="Body view"></div>
@@ -2633,12 +2645,101 @@ if (false) {
       if (p.description) { gap(2); line(p.description, { color: '#555555' }); }
       if (p.mechanism) { gap(2); line('How tension may travel', { bold: true, size: 10 }); line(p.mechanism); }
     });
+    return finish(doc, pages, allImgs, M);
+  }
+  /* Clinical Summary: a compact, practitioner-facing layout (Letter, Helvetica, tables, flag box, two body maps) */
+  function buildClinical(doc) {
+    var PW = 612, PH = 792, M = 46, CW = PW - 2 * M, TOP = 46, BOT = 58;
+    var TEAL = '#3B7A78', INK = '#2B2B2B', GREY = '#6B6B6B', pages = [], cur = null, y = 0, imgs = (doc.maps || []).slice();
+    function newPage() { cur = []; pages.push(cur); y = TOP; }
+    function need(h) { if (!cur || y + h > PH - BOT) newPage(); }
+    function fnt(b, i) { return b ? 'F2' : (i ? 'F3' : 'F1'); }
+    function tw(t, size, b) { return width(enc(t), size, b); }
+    function put(t, x, base, size, f, col) { cur.push('BT /' + f + ' ' + size + ' Tf ' + hex(col) + ' rg ' + x.toFixed(2) + ' ' + (PH - base).toFixed(2) + ' Td (' + esc(enc(t)) + ') Tj ET'); }
+    function rect(x, top, w, h, col) { cur.push(hex(col) + ' rg ' + x.toFixed(2) + ' ' + (PH - top - h).toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re f'); }
+    /* paragraph of mixed runs: parts = [[text, {b, i, c}], ...]; returns height used and draws when draw is true */
+    function rich(parts, x, w, size, lead, col, draw) {
+      var toks = [];
+      parts.forEach(function (p) { var o = p[1] || {}; String(p[0]).split(/\s+/).filter(Boolean).forEach(function (t) { toks.push({ t: t, b: !!o.b, i: !!o.i, c: o.c || col }); }); });
+      var lines = [[]], lw = 0, sp = tw(' ', size, false);
+      toks.forEach(function (k) {
+        var wd = tw(k.t, size, k.b), ln = lines[lines.length - 1];
+        if (ln.length && lw + sp + wd > w) { lines.push([]); ln = lines[lines.length - 1]; lw = 0; }
+        k.w = wd; k.dx = ln.length ? lw + sp : 0; ln.push(k); lw = k.dx + wd;
+      });
+      if (draw) lines.forEach(function (ln, li) { ln.forEach(function (k) { put(k.t, x + k.dx, y + size + li * lead, size, fnt(k.b, k.i), k.c); }); });
+      return lines.length * lead;
+    }
+    function para(parts, o) {
+      o = o || {}; var size = o.size || 9.6, lead = o.lead || size * 1.42, x = M + (o.indent || 0), w = CW - (o.indent || 0), h = rich(parts, x, w, size, lead, o.color || INK, false);
+      need(h + (o.after || 0)); if (o.bullet) put(o.bullet, M + (o.bx || 0), y + size, size, 'F1', o.color || INK);
+      rich(parts, x, w, size, lead, o.color || INK, true); y += h + (o.after == null ? 3 : o.after);
+    }
+    function heading(t) { need(90); y += 8; put(t, M, y + 12, 12, 'F2', TEAL); y += 22; }
+    function table(cols, rows, o) {
+      o = o || {}; var size = 8.6, lead = 11.4, px = 7, py = 5.2, hh = 19;
+      function head() { rect(M, y, CW, hh, TEAL); var x = M; cols.forEach(function (c) { put(c.l, x + px, y + 12.5, size, 'F2', '#FFFFFF'); x += c.w; }); y += hh; }
+      need(hh + 24); head();
+      rows.forEach(function (r, ri) {
+        var ls = r.map(function (c, ci) { var t = (c && c.t != null) ? c.t : c; return wrap(String(t), size, false, cols[ci].w - 2 * px); });
+        var h = Math.max.apply(null, ls.map(function (l) { return l.length; })) * lead + 2 * py;
+        if (y + h > PH - BOT) { newPage(); head(); }
+        if (ri % 2) rect(M, y, CW, h, '#EAF1EF');
+        var x = M; ls.forEach(function (l, ci) { var c = r[ci], g = c && c.g; l.forEach(function (t, k) { put(t, x + px, y + py + size + k * lead - 1, size, g ? 'F3' : 'F1', g ? '#8A8A8A' : INK); }); x += cols[ci].w; });
+        y += h;
+      });
+      cur.push('0.82 0.86 0.85 RG 0.6 w ' + M + ' ' + (PH - y).toFixed(2) + ' m ' + (M + CW) + ' ' + (PH - y).toFixed(2) + ' l S');
+      y += 4;
+    }
+    newPage();
+    put('ELVA', M, y + 24, 26, 'F2', INK); put('Clinical Summary', M + 82, y + 24, 14, 'F2', TEAL); y += 36;
+    put('Patient-reported body map, prepared for practitioner review', M, y + 10, 10, 'F1', TEAL); y += 15;
+    put(doc.generated + '  -  Educational tool, not a diagnosis', M, y + 8, 8.6, 'F1', GREY); y += 20;
+    /* patient details box (left for the practitioner to fill in) */
+    var hd = doc.fields || [], bw = [118, 52, 52, 82, 82, 106]; rect(M, y, CW, 40, '#E6EFED');
+    var bx = M; hd.forEach(function (f, i) { put(f, bx + 7, y + 15, 8.8, 'F2', INK); put('[-]', bx + 7, y + 30, 8.8, 'F3', '#8A8A8A'); bx += bw[i] || 80; });
+    y += 52;
+    (doc.flags || []).forEach(function (f) {
+      var h = rich([[f.text, {}]], M + 14, CW - 24, 9.4, 13.4, INK, false) + 36; need(h + 6);
+      rect(M, y, CW, h, '#F9E4E4'); rect(M, y, 4, h, '#A32A2A');
+      put('SCREENING FLAG', M + 14, y + 17, 9.4, 'F2', '#A32A2A');
+      var yy = y; y = yy + 24; rich([[f.lead + ' ', { b: true }], [f.text, {}]], M + 14, CW - 24, 9.4, 13.4, INK, true); y = yy + h + 8;
+    });
+    heading('Symptom distribution');
+    if (!doc.dist.length) para([['No areas marked.', { c: GREY }]]);
+    else table([{ l: 'Region', w: 232 }, { l: 'Side', w: 118 }, { l: 'Reported as', w: 98 }, { l: 'Frequency', w: CW - 448 }], doc.dist);
+    para([[doc.totalAreas + (doc.totalAreas === 1 ? ' area' : ' areas') + ' marked in total. Body maps and the full list follow.', { c: GREY }]], { size: 8.2 });
+    heading('Pattern hypothesis (for assessment)');
+    if (!doc.hyp.length) para([['No tracked body line passes through two or more of the marked areas.', {}]]);
+    doc.hyp.forEach(function (h, i) { para([[h.lead + ' ', { b: true }], [h.text, {}]], { indent: 16, bullet: (i + 1) + '.', bx: 2, after: 3 }); });
+    heading("Suggested areas to assess (at clinician's discretion)");
+    doc.assess.forEach(function (t) { para([[t, {}]], { indent: 14, bullet: '•', bx: 3, after: 1.5 }); });
+    heading("In the patient's words");
+    doc.words.forEach(function (w) { para([[w[0] + ': ', { b: true }], w[1] ? [w[1], {}] : ['[not provided]', { i: true, c: '#8A8A8A' }]], { indent: 14, bullet: '•', bx: 3, after: 2 }); });
+    /* page 2: body maps and the full list */
+    newPage();
+    put('Body maps', M, y + 12, 12, 'F2', TEAL); y += 20;
+    if (imgs.length) {
+      var gap = 14, colW = (CW - gap * (imgs.length - 1)) / imgs.length, hs = imgs.map(function (m) { return Math.min(colW, 330 * m.w / m.h) * m.h / m.w; }), mh = Math.max.apply(null, hs);
+      imgs.forEach(function (m, i) { var iw = hs[i] * m.w / m.h, x0 = M + i * (colW + gap) + (colW - iw) / 2; cur.push('q ' + iw.toFixed(2) + ' 0 0 ' + hs[i].toFixed(2) + ' ' + x0.toFixed(2) + ' ' + (PH - y - hs[i]).toFixed(2) + ' cm /Im' + (i + 1) + ' Do Q'); });
+      y += mh + 6; put('Front view (left) and back view (right). Dashed lines show the possible connected lines.', M, y + 8, 8.2, 'F1', GREY); y += 16;
+    }
+    heading('All marked areas (' + doc.totalAreas + ')');
+    table([{ l: '#', w: 28 }, { l: 'Area (patient wording)', w: 244 }, { l: 'View', w: 62 }, { l: 'Feels like', w: 84 }, { l: 'How often', w: CW - 418 }], doc.rows);
+    para([['- = not specified by the patient', { c: GREY }]], { size: 8.2 });
+    heading('How this summary was made');
+    para([["Elva maps the areas a person marks onto myofascial and postural models used in manual therapy: Thomas Myers' ", {}], ['Anatomy Trains', { i: true }], [" (myofascial meridians) and Vladimir Janda's upper and lower crossed syndromes. The evidence for these models is still developing. This summary is a starting point for discussion with a qualified practitioner. It is not a diagnosis and does not replace a clinical assessment.", {}]], { size: 9.6 });
+    return finish({ title: 'Elva Clinical Summary', footer: doc.footer }, pages, imgs, M);
+  }
+  function finish(doc, pages, allImgs, M) {
+    var PW = 612, PH = 792;
     var N = pages.length, objs = [], off = [];
     function add(s) { objs.push(s); return objs.length; }
     add('<< /Type /Catalog /Pages 2 0 R >>');
     add('PAGES');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
     var xo = '';
     allImgs.forEach(function (m, i) {
       var bs = ''; for (var k = 0; k < m.jpeg.length; k++) bs += String.fromCharCode(m.jpeg[k]);
@@ -2650,7 +2751,7 @@ if (false) {
       var foot = enc(doc.footer + '   -   Page ' + (i + 1) + ' of ' + N);
       ops.push('BT /F1 8.5 Tf 0.333 0.333 0.333 rg ' + M + ' 36 Td (' + esc(foot) + ') Tj ET');
       var stream = ops.join('\n'), cid = objs.length + 2;
-      add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ' + xo + '>> >> /Contents ' + cid + ' 0 R >>');
+      add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ' + xo + '>> >> /Contents ' + cid + ' 0 R >>');
       add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
       kids.push((cid - 1) + ' 0 R');
     });
@@ -2665,7 +2766,7 @@ if (false) {
     for (var i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
     return bytes;
   }
-  root.PdfExport = { build: build };
+  root.PdfExport = { build: build, buildClinical: buildClinical };
   if (typeof module !== 'undefined') module.exports = root.PdfExport;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -5539,7 +5640,6 @@ window.RecChainMap =
   document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') clearCleared(e.target); }, true);
   svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') clearCleared(); });
   function addSel(id) {
-    if (locked()) { openPaywall(); return; }
     state.sel[id] = { type: '', other: '', frequency: '' };
     state.order.push(id); activate(id);
   }
@@ -5781,10 +5881,26 @@ window.RecChainMap =
     if (!state.order.length) return;
     var n = state.order.length; removeIds(ids(), 'Cleared ' + n + (n === 1 ? ' area' : ' areas'));
   });
-  $('#btnExport').addEventListener('click', function () {
-    if (locked()) { openPaywall(); return; }
-    if (!state.order.length) { toast('Select at least one area to export.'); return; }
-    downloadPdf();
+  var expMenu = $('#expMenu');
+  function expClose() { expMenu.hidden = true; $('#btnExport').setAttribute('aria-expanded', 'false'); }
+  function expGate() {
+    if (locked()) { openPaywall(); return false; }
+    if (!state.order.length) { toast('Select at least one area to export.'); return false; }
+    return true;
+  }
+  $('#btnExport').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!expMenu.hidden) { expClose(); return; }
+    if (!expGate()) return;
+    expMenu.hidden = false; this.setAttribute('aria-expanded', 'true'); var f = expMenu.querySelector('button'); if (f) f.focus();
+  });
+  $('#expMap').addEventListener('click', function () { expClose(); if (expGate()) downloadPdf(); });
+  $('#expClin').addEventListener('click', function () { expClose(); if (expGate()) downloadClinical(); });
+  document.addEventListener('click', function (e) { if (!expMenu.hidden && !e.target.closest('.exp-wrap')) expClose(); });
+  expMenu.addEventListener('keydown', function (e) {
+    var b = [].slice.call(expMenu.querySelectorAll('button')), i = b.indexOf(document.activeElement);
+    if (e.key === 'Escape') { expClose(); $('#btnExport').focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); b[(i + 1) % b.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); b[(i + b.length - 1) % b.length].focus(); }
   });
   /* PDF export: everything entered (areas, how it feels, how often) plus the possible patterns */
   function pdfDoc() {
@@ -5807,6 +5923,97 @@ window.RecChainMap =
           description: c.description, mechanism: c.mechanismSummary };
       }) : []
     };
+  }
+  /* ---------- Clinical Summary (practitioner-facing PDF) ---------- */
+  var ASSESS = {
+    sbl: ['Hamstring and calf flexibility, and neural tension (slump test)', 'Lumbar and thoracic extensor endurance', 'Plantar fascia and foot loading', 'Suboccipital and cervical extensor tone'],
+    sfl: ['Hip flexor and quadriceps length', 'Abdominal wall tone and rib-cage position', 'Thoracic extension', 'Anterior neck and sternocleidomastoid tension'],
+    ll: ['Lateral hip stability (gluteus medius, single-leg stance)', 'Peroneal and lateral ankle function', 'Lateral trunk flexion and rib mobility', 'Upper trapezius and lateral neck asymmetry'],
+    spl: ['Trunk rotation range, left and right', 'Rib-cage and pelvic rotation asymmetry', 'Foot arch control (tibialis anterior and peroneus longus balance)', 'Neck rotation and head-on-trunk alignment'],
+    dfl: ['Hip adductor, iliopsoas and pelvic floor tone', 'Diaphragm and breathing pattern', 'Inner arch and tibialis posterior function', 'Deep neck flexor endurance'],
+    sfal: ['Pectoralis major and minor length', 'Wrist and finger flexor tone; medial elbow (flexor origin)', 'Scapular position and thoracic posture', 'Ulnar nerve symptoms: ask about tingling in the 4th and 5th fingers'],
+    dfal: ['Pectoralis minor and coracobrachialis length', 'Biceps and forearm supinator tone', 'Thumb-side wrist and hand function', 'Scapular protraction and rib-cage position'],
+    sbal: ['Upper trapezius and levator scapulae tone', 'Deltoid and lateral elbow (extensor origin)', 'Scapular upward rotation and control', 'Cervical mobility'],
+    dbal: ['Rhomboid and lower trapezius function', 'Rotator cuff, especially infraspinatus and teres minor', 'Ulnar-side wrist and little-finger extensors', 'Scapular retraction and thoracic mobility'],
+    bfl: ['Latissimus dorsi to opposite gluteus maximus force transfer', 'Sacroiliac joint and lumbar control in single-leg loading', 'Thoracolumbar fascia tension', 'Gait and rotation asymmetry'],
+    ffl: ['Pectoralis major to opposite adductor longus force transfer', 'Lower abdominal control', 'Hip adductor and groin loading', 'Rotational trunk control'],
+    ifl: ['Latissimus dorsi, external oblique and opposite hip chain in walking', 'Lateral trunk and hip function', 'Rib mobility on the marked side'],
+    kc_lower_closed: ['Single-leg stance and squat mechanics', 'Ankle dorsiflexion, knee tracking and hip control', 'Foot posture and footwear', 'Calf and hamstring flexibility'],
+    kc_upper_crossed: ['Cervical range of motion and upper cervical mobility', 'Deep neck flexor endurance', 'Thoracic spine mobility', 'Scapular position and control, especially lower trapezius and serratus anterior', 'Pectoralis minor length', 'Posture, desk set-up and repetitive arm use'],
+    kc_lower_crossed: ['Hip flexor and lumbar extensor tightness', 'Gluteal and deep abdominal strength', 'Lumbar and pelvic posture', 'Hip extension range and movement pattern'],
+    kc_tmj_cranial_pelvic: ['Jaw opening and temporomandibular joint mechanics', 'Upper cervical mobility', 'Breathing pattern and diaphragm', 'Pelvic and sacral position; whole-spine alignment']
+  };
+  var AUTHOR = { 'Myofascial Meridian': 'Myers', 'Functional Sling': 'Myers', 'Postural Kinetic Pattern': 'Janda' };
+  function chainKey(id) { return id.replace(/_(left|right)_to_(left|right)$/, '').replace(/_(left|right)$/, ''); }
+  function sideOf(label) { var m = /^(Left|Right)\b/.exec(label); return m ? m[1] : ''; }
+  function lowerFirst(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  function upperFirst(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function typeLabel(x) { return x.type ? (x.type === 'Other' && x.other ? 'Other: ' + x.other : x.type) : ''; }
+  /* conservative screening prompts, to be cleared before a musculoskeletal explanation is pursued */
+  function screeningFlags(areas) {
+    var out = [], sides = function (l) { var s = {}; l.forEach(function (x) { var d = sideOf(x.region); if (d) s[d.toLowerCase()] = 1; }); var k = Object.keys(s); return k.length === 2 ? 'bilateral' : (k[0] || ''); };
+    var constant = function (l) { return l.some(function (x) { return x.frequency === 'constant'; }); };
+    var chest = areas.filter(function (x) { return x.group === 'Chest' && x.type === 'Pain' && !/collarbone/i.test(x.region); });
+    if (chest.length) {
+      var cs = sides(chest), where = chest.map(function (x) { return lowerFirst(x.region.replace(/^(Left|Right)\s+/, '')); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).join('; ');
+      out.push({ lead: upperFirst((constant(chest) ? 'constant ' : '') + (cs ? cs.toLowerCase() + ' ' : '') + 'anterior chest pain'), text: '(' + where + '). Please exclude cardiac, pulmonary and other visceral causes before attributing this to a musculoskeletal cause. Then consider costochondral and rib involvement.' });
+    }
+    var abd = areas.filter(function (x) { return x.group === 'Abdomen' && x.type === 'Pain' && x.frequency === 'constant'; });
+    if (abd.length) out.push({ lead: 'Constant abdominal pain', text: '(' + abd.slice(0, 3).map(function (x) { return lowerFirst(x.region); }).join('; ') + '). Please exclude visceral causes (gastrointestinal, renal, gynaecological, vascular) before attributing this to a musculoskeletal cause.' });
+    var calf = areas.filter(function (x) { return /calf/i.test(x.region) && x.type === 'Pain' && x.frequency === 'constant'; });
+    if (calf.length && sides(calf) !== 'bilateral') out.push({ lead: 'Constant one-sided calf pain', text: 'Please consider vascular causes (for example deep vein thrombosis) before attributing this to a musculoskeletal cause.' });
+    return out;
+  }
+  function distribution(areas) {
+    var g = {}, order = [];
+    areas.forEach(function (x) {
+      var base = x.region.replace(/^(Left|Right)\s+/, '').split(',')[0].trim(), k = base.toLowerCase();
+      if (!g[k]) { g[k] = { name: upperFirst(base), L: 0, R: 0, M: 0, types: [], freqs: [], n: 0 }; order.push(k); }
+      var e = g[k], sd = sideOf(x.region); e.n++; if (sd === 'Left') e.L++; else if (sd === 'Right') e.R++; else e.M++;
+      var t = typeLabel(x), f = x.frequency ? freqLabel(x.frequency) : '';
+      if (t && e.types.indexOf(t) < 0) e.types.push(t); if (f && e.freqs.indexOf(f) < 0) e.freqs.push(f);
+    });
+    var rows = order.map(function (k) { return g[k]; });
+    rows.forEach(function (e, i) { e.i = i; e.spec = (e.types.length || e.freqs.length) ? 0 : 1; });
+    rows.sort(function (a, b) { return a.spec - b.spec || b.n - a.n || a.i - b.i; });
+    return rows.map(function (e) {
+      var side = e.L && e.R ? 'Bilateral' + (e.L > e.R ? ', L more than R' : e.R > e.L ? ', R more than L' : '') : e.L ? 'Left' : e.R ? 'Right' : 'Midline';
+      return [e.name, side, e.types.length ? e.types.join(', ') : { t: 'Not specified', g: 1 }, e.freqs.length ? e.freqs.join(', ') : { t: 'Not specified', g: 1 }];
+    });
+  }
+  function clinicalDoc() {
+    var a = assessment().areas, d = new Date(), pl = KE ? patterns() : [], sideTxt = function (c) { return c.side === 'left' || c.side === 'right' ? c.side : c.side === 'bilateral' ? 'bilateral' : ''; };
+    var flags = screeningFlags(a), seen = {}, assess = [];
+    pl.slice(0, 3).forEach(function (x) { (ASSESS[chainKey(x.chain.id)] || []).forEach(function (t) { if (!seen[t]) { seen[t] = 1; assess.push(t); } }); });
+    if (flags.length && /chest/i.test(flags[0].lead)) assess.splice(Math.min(5, assess.length), 0, 'Costochondral and rib palpation, once the screening flag is cleared');
+    assess = assess.slice(0, 8); if (!assess.length) assess = ['Range of motion and palpation of the marked areas', 'Posture, movement patterns and daily load'];
+    var hyp = pl.slice(0, 3).map(function (x, i) {
+      var c = x.chain, au = AUTHOR[c.category], fam = c.family.replace(/\s+—.*$/, ''), nm = fam + (au ? (fam.indexOf('(') > -1 ? ', ' + au : ' (' + au + ')') : '') + (sideTxt(c) ? ', ' + sideTxt(c) : '') + '.';
+      var names = x.hits.slice(0, 4).map(function (id) { return KE.nodes[id].name; }).join(', ');
+      return { lead: nm, text: (i === 0 ? 'Strongest match. ' : '') + x.hits.length + ' of ' + c.nodes.length + ' points marked: ' + names + (x.hits.length > 4 ? ' and ' + (x.hits.length - 4) + ' more.' : '.') };
+    });
+    return {
+      generated: 'Generated ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), footer: 'Elva - Possible links, not a diagnosis',
+      fields: ['Patient', 'Age', 'Sex', 'Dominant hand', 'Duration', 'Pain (0 to 10)'], flags: flags, dist: distribution(a), totalAreas: a.length, hyp: hyp, assess: assess,
+      words: [['Main symptoms', (intake.q1 || '').trim()], ['What has helped', (intake.q2 || '').trim()], ['Past injuries and surgery', (intake.q3 || '').trim()]],
+      rows: a.map(function (x, i) { return [String(i + 1), x.region, VIEW_NAMES[x.view].replace(' view', ''), x.type ? typeLabel(x) : '-', x.frequency ? freqLabel(x.frequency) : '-']; })
+    };
+  }
+  function downloadClinical() {
+    var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; }, name = 'elva-clinical-summary-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.pdf';
+    mapImages(['front', 'back']).then(function (maps) {
+      var blob; try { var doc = clinicalDoc(); doc.maps = maps; blob = new Blob([window.PdfExport.buildClinical(doc)], { type: 'application/pdf' }); } catch (err) { if (window.console) console.error(err && err.stack); toast('Could not create the clinical summary.'); return; }
+      saveBlob(blob, name, 'Clinical summary');
+    });
+  }
+  function saveBlob(blob, name, label) {
+    function plain() { try { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast(label + ' ready.'); } catch (err) { toast('Could not download the PDF here.'); } }
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then(function (dl) {
+        if (!dl) { plain(); return; }
+        return dl.save({ filename: name, data: blob }).then(function () { toast(label + ' saved.'); }, function (err) { toast(err && err.code === 'declined' ? 'Download cancelled.' : 'Could not download the PDF here.'); });
+      }, plain);
+    } else plain();
   }
   /* a standalone picture of one view: body outline, the person's marked areas (coloured by how they feel) and any pattern lines */
   function viewSvg(view) {
@@ -5834,8 +6041,8 @@ window.RecChainMap =
   function viewsWithSelections() {
     return G.order.filter(function (vw) { return state.order.some(function (id) { return index[id] && index[id].view === vw; }); });
   }
-  function mapImages() {
-    return Promise.all(viewsWithSelections().map(function (vw) {
+  function mapImages(list) {
+    return Promise.all((list || viewsWithSelections()).map(function (vw) {
       return new Promise(function (resolve) {
         try {
           var s = viewSvg(vw), img = new Image(), sc = Math.min(3, 1400 / s.w);
@@ -6081,13 +6288,13 @@ window.RecChainMap =
     var on = A.gated(), member = on && A.isMember();
     var dashOn = document.body.classList.contains('dash-open');
     $('#btnMaps').hidden = !(on && A.user()) || dashOn; $('#dashOut').hidden = !(on && A.user()) || !dashOn; $('#btnSignIn').hidden = !on || !!A.user();
-    $('#lockBar').hidden = !locked() || !$('#pwModal').hidden;
+    var lb = !locked() || !$('#pwModal').hidden; $('#lockBar').hidden = lb; document.body.classList.toggle('has-lock', !lb);
   }
   /* called after every redraw: the first time a line appears for someone who has not unlocked, the paywall opens */
   function acctTick() {
     if (!A || loading) return;
     if (A.gated() && !A.isMember()) {
-      if (!paywalled && patterns().length >= 1) { paywalled = true; setTimeout(openPaywall, 350); }
+      if (!paywalled && patterns().length >= 1) paywalled = true;   /* the unlock bar appears; nothing blocks the screen */
       syncAcct();
     } else persistSoon();
   }
@@ -6100,9 +6307,9 @@ window.RecChainMap =
     var h = '', P = A.cfg;
     if (pwStep === 'pitch') {
       h = '<p class="pw-eyebrow">Founding Member Access</p><h2 id="pwT">Unlock your Body Map</h2>' +
-        '<p class="pw-lead">Your first line is on the map. Unlock to see what it means, keep marking spots and get your recommendations.</p>' +
+        '<p class="pw-lead">Your first line is on the map. Unlock to see what it means and get your recommendations.</p>' +
         '<div class="pw-price"><b>' + esc2(P.price) + '</b><span>one-time payment</span></div>' +
-        '<ul class="pw-list"><li>' + esc2(P.plan) + '</li><li>Unlimited body maps</li><li>All future updates included</li></ul>' +
+        '<ul class="pw-list"><li>Full-body map: front, back, sides, hands and feet</li><li>Read what each connected line means</li><li>Personalized recommendations to explore with a licensed clinician</li><li>Save as many maps as you like</li><li>Download a PDF of your map and a clinical summary for you to show your care team</li></ul>' +
         '<button type="button" class="pw-btn primary" data-act="start">Unlock for ' + esc2(P.price) + '</button><button type="button" class="pw-link" data-act="later">Not now</button>';
     } else if (pwStep === 'account') {
       var si = pwAuth === 'signin';

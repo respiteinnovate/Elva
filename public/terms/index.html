@@ -54,11 +54,11 @@
     .beta-banner:focus-visible { outline-offset: -3px; }
 
     /* Header */
-    .header { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .header { min-height: 88px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
     .logo { font-family: Manrope, sans-serif; font-weight: 600; font-size: 27px; letter-spacing: .16em; color: var(--ink); }
     .logo svg { display: block; height: 52px; width: auto; }
     .footer .logo svg { height: 46px; }
-    .nav { display: flex; align-items: center; gap: 36px; color: var(--ink-soft); font-size: 14px; }
+    .nav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 36px; margin-left: auto; color: var(--ink-soft); font-size: 14px; }
     .nav a:hover { color: var(--teal-600); }
     .nav-cta, .nav-anchor, .nav-signin { white-space: nowrap; }
     .nav-signin { padding: 10px 22px; border: 1px solid var(--teal-300); border-radius: 99px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.2; transition: .2s; }
@@ -110,7 +110,7 @@
     .footer .logo svg { height: 46px; }
 @media (max-width: 900px) {
       .wrap { width: min(var(--max), calc(100% - 40px)); }
-      .header { height: 74px; }
+      .header { min-height: 74px; }
       .nav { gap: 18px; }
       .footer-inner { align-items: flex-start; flex-direction: column; }
       .footer-legal { text-align: left; }
@@ -120,7 +120,6 @@
       .nav-cta { padding: 10px 12px; font-size: 12px; }
       .nav { gap: 10px; font-size: 11px; }
       .nav-cta { font-size: 11px; padding: 9px 11px; }
-      .nav-anchor { white-space: normal; max-width: 84px; line-height: 1.25; text-align: right; }
       h1 { font-size: 40px; }
       .btn { padding: 13px 19px; }
       .footer-links { flex-wrap: wrap; gap: 15px; }
@@ -129,7 +128,6 @@
       .logo svg { height: 30px; }
       .nav { gap: 8px; font-size: 10px; }
       .nav-cta { font-size: 10px; padding: 8px 9px; }
-      .nav-anchor { max-width: 72px; }
 }
 .nav-signin { padding: 10px 22px; border: 1px solid var(--teal-300); border-radius: 99px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.2; transition: .2s; }
 .nav .nav-signin:hover { border-color: #1f7a74; color: #1f7a74; }
