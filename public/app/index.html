@@ -5865,7 +5865,11 @@ window.RecChainMap =
     refresh();
   });
   $('#editor').addEventListener('input', function (e) {
-    if (e.target.id === 'otherField' && state.sel[state.active]) { state.sel[state.active].other = e.target.value; renderList(); renderExport(); }
+    if (e.target.id === 'otherField' && state.sel[state.active]) { var sl = state.sel[state.active]; sl.other = e.target.value;
+      /* update only the small label in the list: re-drawing the list would pull the box away and close it mid-typing */
+      var li = null; $('#list').querySelectorAll('li.item').forEach(function (n) { if (n.getAttribute('data-id') === state.active) li = n; });
+      var tg = li && li.querySelector('.tags span'); if (tg) tg.textContent = typeLabel(sl);
+      renderExport(); }
   });
   $('#list').addEventListener('click', function (e) {
     if (e.target.closest('#editor')) return;
@@ -6333,7 +6337,7 @@ window.RecChainMap =
       h = '<p class="pw-eyebrow">' + (pwMode === 'signin' ? 'Unlock Body Map' : 'Step 2 of 2') + '</p><h2 id="pwT">Complete your purchase</h2>' +
         '<p class="pw-who">Signed in as <b>' + esc2(A.user() && A.user().email) + '</b></p>' +
         '<div class="pw-sum"><div><span>' + esc2(P.plan) + '</span><span>' + esc2(P.priceLong) + '</span></div><div class="tot"><span>Total today</span><span>' + esc2(P.priceLong) + '</span></div></div>' +
-        '<p class="pw-lead">One payment. Unlimited maps and all future updates, with no subscription.</p>' +
+        '<p class="pw-lead">One payment. Unlimited maps, with no subscription.</p>' +
         '<p class="pw-err" id="pwErr" role="alert"' + (err ? '' : ' hidden') + '>' + esc2(err || '') + '</p>' +
         '<button type="button" class="pw-btn primary" data-act="pay">Pay ' + esc2(P.price) + '</button>' +
         demoNote('Demo mode: nothing is charged. In the live version this opens a secure checkout page; card details are never typed into this page.') +
@@ -6443,7 +6447,7 @@ window.RecChainMap =
   function dashRender(editId) {
     var l = A.maps(), u = A.user();
     var mem = A.isMember();
-    $('#dashNote').innerHTML = mem ? '' : '<div class="dash-note"><div><b>Save your maps</b><p>Maps are saved to your account with Founding Member Access: ' + esc2(A.cfg.price) + ' one-time, unlimited maps and all future updates.</p></div><button type="button" class="btn primary" id="dashUnlock">Unlock for ' + esc2(A.cfg.price) + '</button></div>';
+    $('#dashNote').innerHTML = mem ? '' : '<div class="dash-note"><div><b>Save your maps</b><p>Maps are saved to your account with Founding Member Access: ' + esc2(A.cfg.price) + ' one-time, unlimited maps.</p></div><button type="button" class="btn primary" id="dashUnlock">Unlock for ' + esc2(A.cfg.price) + '</button></div>';
     $('#dashBack').hidden = !(currentMapId || state.order.length);
     $('#dashList').innerHTML = l.map(function (m, k) {
       var meta = (m.areas || 0) + (m.areas === 1 ? ' area' : ' areas') + ' \u00B7 ' + (m.lines || 0) + (m.lines === 1 ? ' line' : ' lines'), when = 'Updated ' + fmtDate(m.updatedAt);

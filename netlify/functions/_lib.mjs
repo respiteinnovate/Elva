@@ -1,7 +1,9 @@
 /* Shared helpers: configuration, storage, signed session cookie, responses. */
 import crypto from 'node:crypto';
 
-export const env = (k) => (globalThis.__ELVA_ENV && k in globalThis.__ELVA_ENV ? globalThis.__ELVA_ENV[k] : process.env[k]);
+const rawEnv = (k) => (globalThis.__ELVA_ENV && k in globalThis.__ELVA_ENV ? globalThis.__ELVA_ENV[k] : process.env[k]);
+/* A value pasted into Netlify often carries a hidden space, line break or quotes; those make Stripe's key unusable, so they are removed. */
+export const env = (k) => { const v = rawEnv(k); return typeof v === 'string' ? v.trim().replace(/^["']+|["']+$/g, '').replace(/^Bearer\s+/i, '').trim() : v; };
 export const PRICE_CENTS = 2900;
 export const PLAN_NAME = 'Elva Body Map: Lifetime Founding Member Access';
 export const SESSION_DAYS = 30;
@@ -80,3 +82,16 @@ export function normEmail(v) {
 export const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export const rand = (n = 32) => crypto.randomBytes(n).toString('base64url');
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* Turns a Stripe error into a plain reason the site owner can act on. It never includes a key. */
+export function stripeFail(e, fail) {
+  const m = String((e && e.message) || '');
+  console.error('Stripe checkout error:', m.replace(/(sk|rk|pk)_(live|test)_[A-Za-z0-9*_]+/g, '[key]'));
+  let why = 'Stripe did not accept the request.';
+  if (/publishable/i.test(m)) why = 'The key saved in Netlify is the publishable key (starts with pk_). Use the secret key (starts with sk_live_).';
+  else if (/invalid api key|no api key/i.test(m)) why = 'The Stripe secret key saved in Netlify is not valid. Paste it again from Stripe (Developers, API keys).';
+  else if (/no such price|price/i.test(m) && /no such|inactive|not.*active|test mode|live mode/i.test(m)) why = 'The Stripe Price ID saved in Netlify is wrong or from the other mode (test vs live). Delete STRIPE_PRICE_ID in Netlify and the site will use $29 directly.';
+  else if (/permission|restricted/i.test(m)) why = 'The Stripe key does not have permission to create Checkout Sessions.';
+  else if (/account|activate|business/i.test(m)) why = 'Your Stripe account may still need to finish activation.';
+  return fail(502, 'We could not start the payment. You have not been charged. Reason for the site owner: ' + why);
+}

@@ -1,5 +1,5 @@
 /* POST -> creates a Stripe Checkout session for the one-off 60-minute coaching session and returns its hosted-page URL. No account needed; Stripe collects the buyer's email. */
-import { env, siteUrl, json, fail, sameSiteRequest } from './_lib.mjs';
+import { stripeFail, env, siteUrl, json, fail, sameSiteRequest } from './_lib.mjs';
 import { stripeApi } from './checkout.mjs';
 export const config = { path: '/api/coaching/checkout' };
 export const COACHING_CENTS = 9900;
@@ -17,5 +17,5 @@ export default async (req) => {
     'line_items[0][price_data][product_data][name]': COACHING_NAME, 'line_items[0][quantity]': '1'
   };
   try { const s = await stripeApi('checkout/sessions', params); return json({ url: s.url }); }
-  catch (e) { return fail(502, 'We could not start the payment. You have not been charged.'); }
+  catch (e) { return stripeFail(e, fail); }
 };
