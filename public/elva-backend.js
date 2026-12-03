@@ -12,9 +12,11 @@
   var qs = new URLSearchParams(location.search), sid = qs.get('session_id');
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
   var claim = null;
+  var returnTo = qs.get('return_to') || ls('elva.returnTo') || '';
+  window.ELVA_RETURN_TO = returnTo;
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
-  function verify(n) { return api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if ((j && (j.claim || j.member)) || n <= 0) return j; return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return verify(n - 1); }); }); }   /* the payment news can reach us a moment after the person does */
-  var ready = sid ? verify(6).then(function (j) { if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
+  function verify(n) { return api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if ((j && (j.claim || j.member)) || n <= 0) return j; return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return verify(n - 1); }); }); }
+  var ready = sid ? verify(6).then(function (j) { window.ELVA_PAYMENT_VERIFIED = !!(j && j.member); if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
     : Promise.resolve().then(function () { if (qs.get('canceled')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } } });
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; }
   ready = ready.then(function () { if (!claim) claim = ls('elva.claim'); window.ELVA_CLAIM = claim || null; });
@@ -31,7 +33,12 @@
     },
     billing: {
       isMember: function () { return api('/me').then(function (j) { return !!j.member; }); },
-      checkout: function () { return api('/checkout', { method: 'POST' }).then(function (j) { location.href = j.url; return never(); }); }
+      checkout: function () {
+        var target = new URLSearchParams(location.search).get('return_to') || window.ELVA_RETURN_TO || 'map';
+        if (target !== 'landing') target = 'map';
+        ls('elva.returnTo', target);
+        return api('/checkout', { method: 'POST', body: JSON.stringify({ return_to: target }) }).then(function (j) { location.href = j.url; return never(); });
+      }
     },
     maps: {
       list: function () { return api('/maps').then(function (j) { return j.maps; }); },

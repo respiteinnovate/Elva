@@ -354,7 +354,7 @@
             <p class="plan-desc">Explore your full-body map, personalized recommendations, and resources to understand patterns across your body.</p>
             <ul class="plan-list"><li>Full-body map: front, back, sides, hands and feet</li><li>Read what each connected line means</li><li>Personalized recommendations to explore with a licensed clinician</li><li>Save as many maps as you like</li><li>Download a PDF of your map and a clinical summary for you to show your care team</li></ul>
             <p class="plan-spacer"></p>
-            <a class="btn btn-primary" id="get-access" href="/app/">Get lifetime access</a>
+            <a class="btn btn-primary" id="get-access" href="/app/?new=1&amp;return_to=landing">Get lifetime access</a>
           </div>
           <div class="plan featured">
             <p class="plan-kicker">Personal guidance</p>
@@ -475,7 +475,7 @@ b.addEventListener('click',function(ev){ev.preventDefault();if(b.getAttribute('a
 fetch(api,{method:'POST',headers:{'X-Elva':'1'}}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'');location.href=j.url;});})
 .catch(function(x){b.removeAttribute('aria-busy');b.style.opacity='';say((x&&x.message)||'We could not start the payment. You have not been charged. Please try again.');});});
 return say;}
-wire('get-access','/api/checkout/guest','access-err');
+/* Lifetime access begins with account creation in the app; payment follows account setup. */
 var say=wire('book-session','/api/coaching/checkout','book-err');
 if(say&&location.search.indexOf('canceled')>-1)say('Payment was cancelled. You have not been charged.');})();
 </script>

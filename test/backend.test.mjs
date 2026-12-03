@@ -85,7 +85,7 @@ test('checkout: needs sign-in, creates a $29 payment session, refuses members', 
   const r = await checkout(req('/api/checkout', { method: 'POST', cookie: c })); assert.equal(r.status, 200);
   assert.equal((await r.json()).url, 'https://checkout.stripe.com/c/pay/cs_test_1');
   assert.equal(body.get('mode'), 'payment'); assert.equal(body.get('line_items[0][price_data][unit_amount]'), '2900'); assert.equal(body.get('line_items[0][price_data][currency]'), 'usd');
-  assert.equal(body.get('client_reference_id'), 'lisa@example.com'); assert.equal(body.get('success_url'), SITE + '/app/?session_id={CHECKOUT_SESSION_ID}');
+  assert.equal(body.get('client_reference_id'), 'lisa@example.com'); assert.equal(body.get('success_url'), SITE + '/app/?session_id={CHECKOUT_SESSION_ID}&return_to=map');
   const m = await (async () => { const st = globalThis.fetch; fakeFetch({ 'POST api.resend.com/emails': async (i) => { sent.push(JSON.parse(i.body)); return { body: {} }; } }); const c2 = await signedIn('paid@example.com', true); globalThis.fetch = st; return c2; })(); assert.equal((await checkout(req('/api/checkout', { method: 'POST', cookie: m }))).status, 409);
 });
 test('webhook: bad signature refused, paid session grants lifetime access once', async () => {

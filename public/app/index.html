@@ -6365,14 +6365,17 @@ window.RecChainMap =
   }
   function busy(on, btn) { pwBusy = on; if (btn) { btn.disabled = on; } }
   function pwErrShow(msg) { var e = $('#pwErr'); if (e) { e.textContent = msg; e.hidden = !msg; } }
-  /* after signing in: a member goes straight in, anyone else goes to checkout */
+  /* A new account is not a member until Stripe verifies the $29 lifetime purchase.
+     Existing paid members sign in directly to the dashboard. Legacy unpaid accounts must pay before access. */
   function afterAuth() {
     pwBusy = false;
     if (A.isMember()) {
       paywalled = false; var had = state.order.length > 0 && !currentMapId;
       (had ? persistNow() : Promise.resolve()).then(function () { A.draft.clear(); syncAcct(); if (pwMode === 'signin') { pwBusy = false; PW.hidden = true; openDash(); } else pwOpen('done'); });
-    } else if (pwMode === 'signin') { PW.hidden = true; syncAcct(); openDash(); }
-    else pwOpen('checkout');
+    } else {
+      pwMode = 'unlock';
+      pwOpen('checkout');
+    }
   }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
   function doEmail() {
@@ -6497,12 +6500,23 @@ window.RecChainMap =
   /* ---- start-up: restore a signed-in member, or an unsaved map that survived a redirect ---- */
   if (A) A.init().then(function () {
     var d = A.draft.take(); syncAcct();
-    var forceNewMap = new URLSearchParams(location.search).get('new') === '1';
+    var startupParams = new URLSearchParams(location.search);
+    var forceNewMap = startupParams.get('new') === '1';
+    var returnTo = window.ELVA_RETURN_TO || startupParams.get('return_to') || '';
+    var paymentReturned = !!window.ELVA_PAYMENT_VERIFIED;
     var hasDraft = !!(d && d.order && d.order.length);
+    if (paymentReturned && A.gated() && A.isMember() && returnTo === 'landing') { window.ELVA_RETURN_TO = ''; location.replace('/'); return; }
+    if (paymentReturned && A.gated() && A.isMember() && returnTo === 'map') {
+      if (hasDraft) { loadSnapshot(d); A.draft.clear(); }
+      persistNow();
+      window.ELVA_RETURN_TO = '';
+    }
     if (A.gated() && !A.user() && window.ELVA_CLAIM) pwOpen('account', 'claim');
+    else if (A.gated() && !A.user() && forceNewMap && returnTo === 'landing') pwOpen('account', 'unlock');
     /* anyone who is signed in always starts at "My maps". A map saved before paying is filed there first. A signed-out visitor always starts at the three questions: an old unsaved map is never loaded over them. */
-    else if (!forceNewMap && A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
-    else if (!forceNewMap && A.gated() && A.user()) openDash();
+    else if (!paymentReturned && !forceNewMap && A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
+    else if (!paymentReturned && !forceNewMap && A.gated() && A.user() && A.isMember()) openDash();
+    else if (A.gated() && A.user() && !A.isMember()) pwOpen('checkout', 'unlock');
     else if (A.gated() && location.hash === '#sign-in') pwOpen('account', 'signin');
     if (location.hash === '#sign-in') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   }, function () { syncAcct(); });
