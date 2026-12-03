@@ -1,5 +1,5 @@
 /* GET ?session_id=... -> when the person lands back from Stripe, ask Stripe directly whether this session was paid (does not depend on the webhook being first). */
-import { currentUser, json, fail } from './_lib.mjs';
+import { currentUser, getUser, putUser, store, key, json, fail } from './_lib.mjs';
 import { stripeApi } from './checkout.mjs';
 import { grantMembership } from './_member.mjs';
 export const config = { path: '/api/checkout/verify' };
@@ -7,6 +7,19 @@ export default async (req) => {
   const u = await currentUser(req);
   const id = new URL(req.url).searchParams.get('session_id') || '';
   if (!/^cs_[\w]+$/.test(id)) return fail(400, 'Invalid session.');
+  /* a payment we already heard about from Stripe's webhook: the receipt number is the proof */
+  const st = await store('sessions'), rec = await st.get(key(id), { type: 'json' });
+  if (rec) {
+    if (u) {
+      if (rec.usedBy && rec.usedBy !== u.email) return fail(403, 'This payment was already used for another account.');
+      if (!u.member) { u.member = true; u.memberSince = Date.now(); u.stripeSessionId = id; await putUser(u); }
+      if (!rec.usedBy) await st.setJSON(key(id), { ...rec, usedBy: u.email });
+      return json({ member: true });
+    }
+    const pu = await getUser(rec.email);
+    if (pu && pu.member && pu.pending && pu.stripeSessionId === id) return json({ member: true, claim: true, email: pu.email });
+    return fail(401, 'Please sign in first.');
+  }
   try {
     const s = await stripeApi('checkout/sessions/' + id, null, 'GET');
     const guest = !s.client_reference_id && !(s.metadata && s.metadata.email);

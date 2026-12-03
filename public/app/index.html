@@ -6370,7 +6370,7 @@ window.RecChainMap =
     pwBusy = false;
     if (A.isMember()) {
       paywalled = false; var had = state.order.length > 0 && !currentMapId;
-      (had ? persistNow() : Promise.resolve()).then(function () { A.draft.clear(); syncAcct(); if (pwMode === 'signin' && !had) { pwBusy = false; PW.hidden = true; openDash(); } else pwOpen('done'); });
+      (had ? persistNow() : Promise.resolve()).then(function () { A.draft.clear(); syncAcct(); if (pwMode === 'signin') { pwBusy = false; PW.hidden = true; openDash(); } else pwOpen('done'); });
     } else if (pwMode === 'signin') { PW.hidden = true; syncAcct(); openDash(); }
     else pwOpen('checkout');
   }
@@ -6497,14 +6497,12 @@ window.RecChainMap =
   /* ---- start-up: restore a signed-in member, or an unsaved map that survived a redirect ---- */
   if (A) A.init().then(function () {
     var d = A.draft.take(); syncAcct();
+    var hasDraft = !!(d && d.order && d.order.length);
     if (A.gated() && !A.user() && window.ELVA_CLAIM) pwOpen('account', 'claim');
-    else if (A.gated() && A.isMember()) {
-      if (d && d.order && d.order.length) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
-      else openDash();
-    } else if (A.gated() && A.user() && !(d && d.order && d.order.length)) openDash();
-    else if (A.gated() && d && d.order && d.order.length) {
-      loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open');
-    } else if (A.gated() && !A.user() && location.hash === '#sign-in') pwOpen('account', 'signin');
+    /* anyone who is signed in always starts at "My maps". A map saved before paying is filed there first. A signed-out visitor always starts at the three questions: an old unsaved map is never loaded over them. */
+    else if (A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
+    else if (A.gated() && A.user()) openDash();
+    else if (A.gated() && location.hash === '#sign-in') pwOpen('account', 'signin');
     if (location.hash === '#sign-in') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   }, function () { syncAcct(); });
   window.ElvaAccountUI = { openPaywall: openPaywall, locked: locked, openDash: openDash, currentMapId: function () { return currentMapId; }, flush: persistNow };

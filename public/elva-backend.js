@@ -13,7 +13,8 @@
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
   var claim = null;
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
-  var ready = sid ? api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
+  function verify(n) { return api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if ((j && (j.claim || j.member)) || n <= 0) return j; return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return verify(n - 1); }); }); }   /* the payment news can reach us a moment after the person does */
+  var ready = sid ? verify(6).then(function (j) { if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
     : Promise.resolve().then(function () { if (qs.get('canceled')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } } });
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; }
   ready = ready.then(function () { if (!claim) claim = ls('elva.claim'); window.ELVA_CLAIM = claim || null; });

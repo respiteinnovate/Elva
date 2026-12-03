@@ -1,5 +1,5 @@
 /* POST -> creates a Stripe Checkout session for the $29 lifetime plan and returns its hosted-page URL. Card details are only ever typed on Stripe's page. */
-import { stripeFail, env, siteUrl, currentUser, json, fail, sameSiteRequest, PRICE_CENTS, PLAN_NAME } from './_lib.mjs';
+import { payLink, env, siteUrl, currentUser, json, fail, sameSiteRequest, PRICE_CENTS, PLAN_NAME } from './_lib.mjs';
 export const config = { path: '/api/checkout' };
 
 export async function stripeApi(path, params, method = 'POST') {
@@ -18,6 +18,7 @@ export default async (req) => {
   const u = await currentUser(req);
   if (!u) return fail(401, 'Please sign in first.');
   if (u.member) return fail(409, 'You already have lifetime access.');
+  const pl = payLink('lifetime', u.email); if (pl) return json({ url: pl });
   if (!env('STRIPE_SECRET_KEY')) return fail(503, 'Payments are not configured.');
   const params = {
     mode: 'payment', customer_email: u.email, client_reference_id: u.email, 'metadata[email]': u.email,
@@ -30,5 +31,5 @@ export default async (req) => {
     params['line_items[0][price_data][product_data][name]'] = PLAN_NAME; params['line_items[0][quantity]'] = '1';
   }
   try { const s = await stripeApi('checkout/sessions', params); return json({ url: s.url }); }
-  catch (e) { return stripeFail(e, fail); }
+  catch (e) { return fail(502, 'We could not start the payment. You have not been charged.'); }
 };

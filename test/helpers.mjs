@@ -9,7 +9,7 @@ export function memStore() {
   return data;
 }
 export function setEnv(extra = {}) {
-  globalThis.__ELVA_ENV = { SITE_URL: SITE, SESSION_SECRET: 'x'.repeat(40), RESEND_API_KEY: 're_test', MAIL_FROM: 'Elva <hello@elva.example>', GOOGLE_CLIENT_ID: 'gid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'gsecret', STRIPE_SECRET_KEY: 'sk_test_123', STRIPE_WEBHOOK_SECRET: 'whsec_test', ...extra };
+  globalThis.__ELVA_ENV = { SITE_URL: SITE, SESSION_SECRET: 'x'.repeat(40), RESEND_API_KEY: 're_test', MAIL_FROM: 'Elva <hello@elva.example>', GOOGLE_CLIENT_ID: 'gid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'gsecret', STRIPE_SECRET_KEY: 'sk_test_123', STRIPE_WEBHOOK_SECRET: 'whsec_test', PAY_LINK_LIFETIME: '', PAY_LINK_COACHING: '', ...extra };
 }
 /* a fake internet: routes keyed by "METHOD host/path" */
 export function fakeFetch(routes) {
