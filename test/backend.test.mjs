@@ -238,9 +238,10 @@ test('payment links: buttons return the Stripe link; a paid link session unlocks
   /* a free promo code (100% off) on the $29 link also unlocks */
   await pay({ id: 'cs_live_2', payment_status: 'no_payment_required', amount_total: 0, customer_details: { email: 'friend@example.com' } });
   assert.equal((await getUser('friend@example.com')).member, true);
-  /* someone already signed in with a different email than they paid with: the receipt unlocks the account they are in */
+  /* A receipt for another email must never unlock whichever account happens to be signed in. */
   await pay({ id: 'cs_live_3', customer_details: { email: 'other@example.com' } });
-  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_live_3', { cookie: c }))).json()).member, true);
-  assert.equal((await getUser('anna@example.com')).member, true);
+  assert.equal((await verify(req('/api/checkout/verify?session_id=cs_live_3', { cookie: c }))).status, 403);
+  assert.equal((await getUser('anna@example.com')).member, false);
+  assert.equal((await getUser('other@example.com')).member, true);
   assert.equal(calls.filter((x) => x.url.includes('api.stripe.com')).length, 0);
 });

@@ -11,6 +11,9 @@ export default async (req) => {
   const st = await store('sessions'), rec = await st.get(key(id), { type: 'json' });
   if (rec) {
     if (u) {
+      /* A receipt may unlock only the email address recorded by Stripe, never whichever
+         account happens to be signed in when the return URL is opened. */
+      if (rec.email !== u.email) return fail(403, 'This payment belongs to a different email address. Please sign in with the email used at checkout.');
       if (rec.usedBy && rec.usedBy !== u.email) return fail(403, 'This payment was already used for another account.');
       if (!u.member) { u.member = true; u.memberSince = Date.now(); u.stripeSessionId = id; await putUser(u); }
       if (!rec.usedBy) await st.setJSON(key(id), { ...rec, usedBy: u.email });
@@ -22,10 +25,11 @@ export default async (req) => {
   }
   try {
     const s = await stripeApi('checkout/sessions/' + id, null, 'GET');
+    const checkoutEmail = String(s.client_reference_id || (s.metadata && s.metadata.email) || (s.customer_details && s.customer_details.email) || s.customer_email || '').trim().toLowerCase();
     const guest = !s.client_reference_id && !(s.metadata && s.metadata.email);
     if (!guest) {
       if (!u) return fail(401, 'Please sign in first.');
-      if ((s.client_reference_id || '').toLowerCase() !== u.email) return fail(403, 'This payment belongs to another account.');
+      if (checkoutEmail !== u.email) return fail(403, 'This payment belongs to another account.');
     }
     const m = await grantMembership(s);
     /* a payment made without an account: tell the page which email to finish setting up (only while no password has been chosen) */

@@ -6497,11 +6497,12 @@ window.RecChainMap =
   /* ---- start-up: restore a signed-in member, or an unsaved map that survived a redirect ---- */
   if (A) A.init().then(function () {
     var d = A.draft.take(); syncAcct();
+    var forceNewMap = new URLSearchParams(location.search).get('new') === '1';
     var hasDraft = !!(d && d.order && d.order.length);
     if (A.gated() && !A.user() && window.ELVA_CLAIM) pwOpen('account', 'claim');
     /* anyone who is signed in always starts at "My maps". A map saved before paying is filed there first. A signed-out visitor always starts at the three questions: an old unsaved map is never loaded over them. */
-    else if (A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
-    else if (A.gated() && A.user()) openDash();
+    else if (!forceNewMap && A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
+    else if (!forceNewMap && A.gated() && A.user()) openDash();
     else if (A.gated() && location.hash === '#sign-in') pwOpen('account', 'signin');
     if (location.hash === '#sign-in') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   }, function () { syncAcct(); });
