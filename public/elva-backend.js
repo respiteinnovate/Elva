@@ -12,33 +12,31 @@
   var qs = new URLSearchParams(location.search), sid = qs.get('session_id');
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
   var claim = null;
-  var returnTo = qs.get('return_to') || ls('elva.returnTo') || '';
-  window.ELVA_RETURN_TO = returnTo;
   /* back from Stripe: confirm the payment before the app asks "is this person a member?" */
-  function verify(n) { return api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if ((j && (j.claim || j.member)) || n <= 0) return j; return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return verify(n - 1); }); }); }
-  var ready = sid ? verify(6).then(function (j) { window.ELVA_PAYMENT_VERIFIED = !!(j && j.member); if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
+  function verify(n) { return api('/checkout/verify?session_id=' + encodeURIComponent(sid)).catch(function () { return {}; }).then(function (j) { if ((j && (j.claim || j.member)) || n <= 0) return j; return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return verify(n - 1); }); }); }   /* the payment news can reach us a moment after the person does */
+  var ready = sid ? verify(6).then(function (j) { if (j && j.claim && j.email) { claim = { email: j.email, sid: sid }; ls('elva.claim', claim); } try { history.replaceState(null, '', location.pathname); } catch (e) { } })
     : Promise.resolve().then(function () { if (qs.get('canceled')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } } });
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; }
-  ready = ready.then(function () { if (!claim) claim = ls('elva.claim'); window.ELVA_CLAIM = claim || null; });
+  ready = ready.then(function () { if (!claim) claim = ls('elva.claim'); window.ELVA_CLAIM = claim || null; window.ELVA_RETURNED = !!sid; if (sid) ls('elva.paySid', sid); });
+  /* has this browser started a payment lately? (so a return from Stripe without a receipt number is still recognised) */
+  window.ELVA_PAYING = function () { var t = ls('elva.paying'); return !!(t && Date.now() - t < 2 * 86400000); };
+  function flag(on) { if (on) ls('elva.in', 1); else ls('elva.in', null); }
   window.ElvaBackend = {
     auth: {
-      current: function () { return ready.then(function () { return api('/me'); }).then(function (j) { return j.user; }); },
+      current: function () { return ready.then(function () { return api('/me'); }).then(function (j) { flag(!!j.user); if (j.member) { ls('elva.paying', null); ls('elva.paySid', null); } return j.user; }, function (e) { throw e; }); },
       signInEmail: function (email) { return api('/auth/email/start', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function () { return { pending: true }; }); },
       signInPassword: function (mode, email, password) {
         var b = { mode: mode, email: email, password: password }; if (mode === 'signup' && claim && String(email).trim().toLowerCase() === claim.email) b.claim = claim.sid;
-        return api('/auth/password', { method: 'POST', body: JSON.stringify(b) }).then(function (j) { if (b.claim) { claim = null; window.ELVA_CLAIM = null; ls('elva.claim', null); } return j.user; });
+        return api('/auth/password', { method: 'POST', body: JSON.stringify(b) }).then(function (j) { if (b.claim) { claim = null; window.ELVA_CLAIM = null; ls('elva.claim', null); } flag(true); return j.user; });
       },
       signInGoogle: function () { location.href = '/api/auth/google/start'; return never(); },
-      signOut: function () { return api('/logout', { method: 'POST' }); }
+      signOut: function () { flag(false); ls('elva.paying', null); ls('elva.paySid', null); return api('/logout', { method: 'POST' }); }
     },
     billing: {
       isMember: function () { return api('/me').then(function (j) { return !!j.member; }); },
-      checkout: function () {
-        var target = new URLSearchParams(location.search).get('return_to') || window.ELVA_RETURN_TO || 'map';
-        if (target !== 'landing') target = 'map';
-        ls('elva.returnTo', target);
-        return api('/checkout', { method: 'POST', body: JSON.stringify({ return_to: target }) }).then(function (j) { location.href = j.url; return never(); });
-      }
+      checkout: function () { return api('/checkout', { method: 'POST' }).then(function (j) { ls('elva.paying', Date.now()); location.href = j.url; return never(); }); },
+      /* ask the server again whether the payment has been recorded (the receipt number from Stripe, when we have one) */
+      confirm: function () { var s = ls('elva.paySid'); return (s ? api('/checkout/verify?session_id=' + encodeURIComponent(s)).catch(function () { return {}; }) : Promise.resolve({})).then(function () { return api('/me'); }).then(function (j) { return !!j.member; }); }
     },
     maps: {
       list: function () { return api('/maps').then(function (j) { return j.maps; }); },

@@ -1,4 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<style>html.boot #intakePage{visibility:hidden}</style>
+<script>(function(){try{var h=document.documentElement,q=location.search.indexOf('session_id=')>-1;if(q||location.hash==='#sign-in'||localStorage.getItem('elva.in')||localStorage.getItem('elva.claim')||localStorage.getItem('elva.paying')){h.classList.add('boot');setTimeout(function(){h.classList.remove('boot');},7000);}}catch(e){}})();</script>
 <title>Body Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4539,6 +4541,7 @@ window.RecChainMap =
     signInEmail: function (email) { return wrap(B.auth.signInEmail(email)).then(function (u) { return u && u.pending ? u : afterAuth(u); }); },
     signInPassword: function (mode, email, pw) { return wrap(B.auth.signInPassword(mode, email, pw)).then(afterAuth); },
     signInGoogle: function () { return wrap(B.auth.signInGoogle()).then(afterAuth); },
+    confirm: function () { return B.billing && B.billing.confirm ? wrap(B.billing.confirm()).then(function (m) { return m ? loadSession().then(function () { return true; }) : false; }) : Promise.resolve(S.member); },
     signOut: function () { return wrap(B.auth.signOut()).then(function () { S.user = null; S.member = false; S.maps = []; }); },
     checkout: function () { return wrap(B.billing.checkout(S.user)).then(function (r) { if (!r || !r.paid) throw new Error('Payment was not completed.'); return loadSession(); }); },
     saveMap: function (m) {
@@ -5146,10 +5149,13 @@ window.RecChainMap =
     return state.picked.filter(function (id) { return ids.indexOf(id) > -1; });
   }
   function isPicked(id) { return pickedIds().indexOf(id) > -1; }
-  function isOn(id) {
+  function isOnPicked(id) {
     if (isMobile() && pickedIds().length) return isPicked(id);
     var cur = currentChain(); return !!cur && cur.chain.id === id;
   }
+  /* one line is always solid: the one you chose, otherwise the line running through the most of your marked points */
+  function explicitPick() { return (isMobile() && pickedIds().length > 0) || !!currentChain(); }
+  function isOn(id) { return explicitPick() ? isOnPicked(id) : (state.defId === id); }
   function patternFor(id) { var l = patterns(); for (var i = 0; i < l.length; i++) if (l[i].chain.id === id) return l[i]; return null; }
   function chainBodyHtml(x) {
     var c = x.chain, hits = {}, first = x.idx[0], last = x.idx[x.idx.length - 1];
@@ -5350,7 +5356,10 @@ window.RecChainMap =
       if (pts.length >= 2) out.push({ x: x, pts: pts });
     });
     /* at most 6 lines at a time (the strongest first); a line you have selected is always shown */
+    var best = null; out.forEach(function (o) { if (!best || o.x.hits.length > best.x.hits.length) best = o; });   /* first (strongest) wins a tie */
+    state.defId = best ? best.x.chain.id : null;
     var shown = out.slice(0, OVL_MAX), cur = currentChain();
+    if (best && shown.indexOf(best) < 0) shown.push(best);
     out.slice(OVL_MAX).forEach(function (o) { if ((cur && o.x === cur) || isPicked(o.x.chain.id)) shown.push(o); });
     return shown;
   }
@@ -5359,7 +5368,7 @@ window.RecChainMap =
     var fig = state.view, sel = patCache ? patCache.sel : {}, dimOthers = isMobile() && pickedIds().length > 0;
     if (!list.length) return '';
     var vb = svg.viewBox.baseVal, rw = svg.getBoundingClientRect().width, scale = (rw && vb && vb.width) ? rw / vb.width : 1;
-    var fs = Math.max(9.5, Math.min(14, 9.5 / scale)), lh = fs * 1.1, cpl = Math.max(12, Math.floor((MARGIN - 12 - (isMobile() ? fs : 0)) / (fs * 0.55)));
+    var fs = Math.max(9.5, Math.min(14, 9.5 / scale)), lh = fs * 1.1, cpl = Math.max(12, Math.floor((MARGIN - 12 - fs) / (fs * 0.55)));
     var arcs = '', dots = '', labels = '', lastY = -99;
     list.forEach(function (o, ci) {
       var on = isOn(o.x.chain.id), d = '', prev = null;
@@ -5388,10 +5397,10 @@ window.RecChainMap =
       var lines = wrap(chainName(o.x.chain), cpl), y = o.anchor.y, hh = lines.length * lh + 6, moved = true, guard = 0;
       while (moved && guard++ < 80) { moved = false; for (var oi = 0; oi < occ.length; oi++) { if (y - fs < occ[oi][1] + 3 && y - fs + hh > occ[oi][0] - 3) { y = occ[oi][1] + 3 + fs; moved = true; } } }
       occ.push([y - fs, y - fs + hh]);
-      var on = isOn(o.x.chain.id), lx = 360 + 8, bw = cpl * fs * 0.55 + 8 + (isMobile() ? fs : 0), bh = lines.length * lh + 6;
+      var on = isOn(o.x.chain.id), lx = 360 + 8, bw = cpl * fs * 0.55 + 8 + fs, bh = lines.length * lh + 6;
       labels += '<g class="cn-tap' + '' + (on ? ' on' : '') + (isMobile() && isPicked(o.x.chain.id) ? ' sel' : '') + (!on && dimOthers ? ' dim' : '') + '" data-chain="' + o.x.chain.id + '"><rect class="cn-bg" x="' + (lx - 4) + '" y="' + (y - fs).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4"/><path class="cn-lead" d="M' + o.anchor.x.toFixed(1) + ',' + o.anchor.y.toFixed(1) + ' L' + (lx - 3) + ',' + (y - 3).toFixed(1) + '"/><text class="cn-lab' + '' + (on ? ' on' : '') + '" style="font-size:' + fs.toFixed(1) + 'px" x="' + lx + '" y="' + y.toFixed(1) + '">' +
         lines.map(function (t, i) { return '<tspan x="' + lx + '" dy="' + (i ? lh.toFixed(1) : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>' +
-        (isMobile() ? '<path class="cn-chev" d="M' + (lx - 4 + bw - fs * 0.8).toFixed(1) + ',' + (y - fs + bh / 2 - fs * 0.32).toFixed(1) + ' l' + (fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + ' l' + (-fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + '"/>' : '') + '</g>';
+        ('<path class="cn-chev" d="M' + (lx - 4 + bw - fs * 0.8).toFixed(1) + ',' + (y - fs + bh / 2 - fs * 0.32).toFixed(1) + ' l' + (fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + ' l' + (-fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + '"/>') + '</g>';
     });
     return '<g class="cn"><g pointer-events="none">' + arcs + dots + '</g>' + labels + '</g>';
   }
@@ -5421,7 +5430,7 @@ window.RecChainMap =
       var tp = topIds(); l = tp.map(function (id) { return patternFor(id); }).filter(Boolean).concat(l.filter(function (x) { return tp.indexOf(x.chain.id) < 0; }));
       var shown = state.showAll ? l : l.slice(0, CHAIN_LIMIT);
       shown.forEach(function (x) {
-        var c = x.chain, on = isOn(c.id), pk = isMobile() && isPicked(c.id);
+        var c = x.chain, on = isOnPicked(c.id), pk = isMobile() && isPicked(c.id);
         h += '<li class="chain-card' + (tp.indexOf(c.id) > -1 ? ' hl' : '') + (on ? ' on' : '') + (pk ? ' picked' : '') + '" data-chain="' + c.id + '"><button type="button" class="chain-pick" aria-pressed="' + on + '"><span class="ct"><strong>' + esc(chainName(c)) + '</strong><small>' + (tp.indexOf(c.id) === 0 ? 'Main pattern \u00B7 ' : tp.indexOf(c.id) === 1 ? 'Also involved \u00B7 ' : '') + esc(c.category) + '</small></span><span class="cm">' + (pk ? '<em class="tag-sel">Selected</em>' : '') + x.hits.length + ' of ' + c.nodes.length + ' points</span></button>';
         if (on) h += chainBodyHtml(x);
         h += '</li>';
@@ -6028,7 +6037,7 @@ window.RecChainMap =
     try { var list = overlayList(); if (list.length) { extra = MARGIN; ov = overlayHtml(list); } } catch (e) { ov = ''; extra = 0; }
     state.view = saved;
     var W = v.w + extra, H = v.h, shapes = v.shapes || [];
-    var css = '.cn-l{fill:none;stroke:#D22B3C;stroke-width:1px;stroke-dasharray:5 3;stroke-linecap:round;opacity:.85}.cn-n.hit{stroke:#fff;stroke-width:1.2px}.cn-n.gap{fill:#fff;stroke:#D22B3C;stroke-width:1px}.cn-lead{fill:none;stroke:#D22B3C;stroke-width:.7px;stroke-dasharray:1 2;opacity:.7}.cn-lab{font-family:Helvetica,Arial,sans-serif;font-weight:500;fill:#8F1626}.cn-bg,.cn-chev{fill:none}.dl{fill:none;stroke:#6B6B6B;stroke-width:.9px;stroke-linecap:round}.dl.faint{opacity:.6}.dl.dash{stroke-dasharray:2 3}.lbl{font:600 8.5px Helvetica,Arial,sans-serif;letter-spacing:1.2px;fill:#555}';
+    var css = '.cn-l{fill:none;stroke:#D22B3C;stroke-width:1px;stroke-dasharray:5 3;stroke-linecap:round;opacity:.85}.cn-l.on{stroke-dasharray:none;stroke-width:1.6px;opacity:1}.cn-n.hit{stroke:#fff;stroke-width:1.2px}.cn-n.gap{fill:#fff;stroke:#D22B3C;stroke-width:1px}.cn-lead{fill:none;stroke:#D22B3C;stroke-width:.7px;stroke-dasharray:1 2;opacity:.7}.cn-lab{font-family:Helvetica,Arial,sans-serif;font-weight:500;fill:#8F1626}.cn-bg,.cn-chev{fill:none}.dl{fill:none;stroke:#6B6B6B;stroke-width:.9px;stroke-linecap:round}.dl.faint{opacity:.6}.dl.dash{stroke-dasharray:2 3}.lbl{font:600 8.5px Helvetica,Arial,sans-serif;letter-spacing:1.2px;fill:#555}';
     var h = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><style>' + css + '</style><defs>' + hatchDefs(fills, '#fff') + '</defs><rect width="' + W + '" height="' + H + '" fill="#fff"/>';
     h += '<g fill="#fff">' + shapes.map(function (s) { return '<path d="' + s.fill + '"/>'; }).join('') + '</g>';
     h += '<g fill="none" stroke="#E4E4E4" stroke-width=".5">' + v.regions.filter(function (r) { return !state.sel[r.id]; }).map(function (r) { return '<path d="' + r.d + '"/>'; }).join('') + '</g>';
@@ -6291,7 +6300,8 @@ window.RecChainMap =
     if (!A) return;
     var on = A.gated(), member = on && A.isMember();
     var dashOn = document.body.classList.contains('dash-open');
-    $('#btnMaps').hidden = !(on && A.user()) || dashOn; $('#dashOut').hidden = !(on && A.user()) || !dashOn; $('#btnSignIn').hidden = !on || !!A.user();
+    $('#btnMaps').hidden = !(on && A.user() && member) || dashOn; $('#dashOut').hidden = !(on && A.user() && member) || !dashOn;
+    var si = $('#btnSignIn'); si.hidden = !on || (!!A.user() && member); si.textContent = A.user() ? 'Unlock for ' + A.cfg.price : 'Sign in';
     var lb = !locked() || !$('#pwModal').hidden; $('#lockBar').hidden = lb; document.body.classList.toggle('has-lock', !lb);
   }
   /* called after every redraw: the first time a line appears for someone who has not unlocked, the paywall opens */
@@ -6337,11 +6347,15 @@ window.RecChainMap =
       h = '<p class="pw-eyebrow">' + (pwMode === 'signin' ? 'Unlock Body Map' : 'Step 2 of 2') + '</p><h2 id="pwT">Complete your purchase</h2>' +
         '<p class="pw-who">Signed in as <b>' + esc2(A.user() && A.user().email) + '</b></p>' +
         '<div class="pw-sum"><div><span>' + esc2(P.plan) + '</span><span>' + esc2(P.priceLong) + '</span></div><div class="tot"><span>Total today</span><span>' + esc2(P.priceLong) + '</span></div></div>' +
-        '<p class="pw-lead">One payment. Unlimited maps, with no subscription.</p>' +
+        '<p class="pw-lead">One payment. Unlimited maps, with no subscription. Have a promo code? You can enter it on the payment page.</p>' +
         '<p class="pw-err" id="pwErr" role="alert"' + (err ? '' : ' hidden') + '>' + esc2(err || '') + '</p>' +
         '<button type="button" class="pw-btn primary" data-act="pay">Pay ' + esc2(P.price) + '</button>' +
         demoNote('Demo mode: nothing is charged. In the live version this opens a secure checkout page; card details are never typed into this page.') +
         '<button type="button" class="pw-link" data-act="switch">Use a different account</button>';
+    } else if (pwStep === 'confirming') {
+      h = '<div class="pw-ok" aria-hidden="true">&#8987;</div><h2 id="pwT">Confirming your payment</h2><p class="pw-lead">Thank you. We have not yet received the confirmation from our payment provider for <b>' + esc2(A.user() && A.user().email) + '</b>. This usually takes under a minute. Your map is safe.</p>' +
+        '<p class="pw-err" id="pwErr" role="alert"' + (err ? '' : ' hidden') + '>' + esc2(err || '') + '</p>' +
+        '<div class="pw-stack"><button type="button" class="pw-btn primary" data-act="recheck">Check again</button><button type="button" class="pw-link" data-act="later">Close</button></div>';
     } else if (pwStep === 'done') {
       h = '<div class="pw-ok" aria-hidden="true">&#10003;</div><h2 id="pwT">You are a Founding Member</h2>' +
         (pwMode === 'claim'
@@ -6365,17 +6379,17 @@ window.RecChainMap =
   }
   function busy(on, btn) { pwBusy = on; if (btn) { btn.disabled = on; } }
   function pwErrShow(msg) { var e = $('#pwErr'); if (e) { e.textContent = msg; e.hidden = !msg; } }
-  /* A new account is not a member until Stripe verifies the $29 lifetime purchase.
-     Existing paid members sign in directly to the dashboard. Legacy unpaid accounts must pay before access. */
+  /* after signing in: a member goes straight in; anyone who has not paid goes to the payment step and never to My maps */
   function afterAuth() {
     pwBusy = false;
     if (A.isMember()) {
-      paywalled = false; var had = state.order.length > 0 && !currentMapId;
-      (had ? persistNow() : Promise.resolve()).then(function () { A.draft.clear(); syncAcct(); if (pwMode === 'signin') { pwBusy = false; PW.hidden = true; openDash(); } else pwOpen('done'); });
-    } else {
-      pwMode = 'unlock';
-      pwOpen('checkout');
-    }
+      paywalled = false; var had = state.order.length > 0 && !currentMapId, d = A.draft.take(), hasD = !!(d && d.order && d.order.length);
+      if (pwMode === 'signin') {
+        (had ? persistNow() : hasD ? (loadSnapshot(d), persistNow()) : Promise.resolve()).then(function () { A.draft.clear(); PW.hidden = true; syncAcct(); openDash(); });
+      } else if (hasD || had) {
+        (had ? persistNow() : (loadSnapshot(d), persistNow())).then(function () { A.draft.clear(); PW.hidden = true; $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); syncAcct(); });
+      } else { A.draft.clear(); syncAcct(); pwOpen('done'); }
+    } else { paywalled = true; if (state.order.length) A.draft.save(snapshot()); syncAcct(); pwOpen('checkout'); }
   }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
   function doEmail() {
@@ -6385,6 +6399,7 @@ window.RecChainMap =
     pwErrShow(''); busy(true); A.signInPassword(pwAuth, v, pw).then(function () { afterAuth(); }, function (e) { busy(false); pwErrShow((e && e.message) || 'Could not sign in. Please try again.'); });
   }
   function doPay(btn) {
+    if (state.order.length) A.draft.save(snapshot());   /* so the map is still here when they come back from paying */
     busy(true, btn); pwErrShow('');
     A.checkout().then(function () {
       paywalled = false; currentMapId = null; lastSig = ''; busy(false);
@@ -6406,6 +6421,16 @@ window.RecChainMap =
     else if (act === 'switch') A.signOut().then(function () { syncAcct(); pwOpen('account', 'unlock'); });
     else if (act === 'cont') { PW.hidden = true; syncAcct(); }
     else if (act === 'maps') { PW.hidden = true; openDash(); }
+    else if (act === 'recheck') {
+      busy(true, b); b.textContent = 'Checking...';
+      A.confirm().then(function (ok) {
+        busy(false, b); b.textContent = 'Check again';
+        if (!ok) { pwErrShow('Not confirmed yet. Please wait a moment and try again.'); return; }
+        paywalled = false; var d = A.draft.take(); PW.hidden = true;
+        if (d && d.order && d.order.length) intoMap(d); else openDash();
+        syncAcct();
+      }, function () { busy(false, b); b.textContent = 'Check again'; pwErrShow('Could not check just now. Please try again.'); });
+    }
   });
   PWB.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.target.id === 'pwEmail' || e.target.id === 'pwPass')) { e.preventDefault(); doEmail(); } });
   PWB.addEventListener('change', function (e) { if (e.target.id === 'pwShow') $('#pwPass').type = e.target.checked ? 'text' : 'password'; });
@@ -6414,7 +6439,7 @@ window.RecChainMap =
   PW.addEventListener('click', function (e) { if (e.target === PW) pwClose(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !PW.hidden) pwClose(); });
   $('#lockGo').addEventListener('click', openPaywall);
-  $('#btnSignIn').addEventListener('click', function () { pwOpen('account', 'signin'); });
+  $('#btnSignIn').addEventListener('click', function () { if (A.user() && !A.isMember()) openPaywall(); else pwOpen('account', 'signin'); });
   $('#btnMaps').addEventListener('click', function () { openDash(); });
 
   /* ---- dashboard ---- */
@@ -6463,6 +6488,7 @@ window.RecChainMap =
   }
   function openDash() {
     if (!A || !A.user() || !A.gated()) return;
+    if (!A.isMember()) { openPaywall(); return; }   /* My maps belongs to members only */
     persistNow(); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); hideRecs();
     document.body.classList.add('dash-open'); DASH.hidden = false; dashRender(); syncAcct(); window.scrollTo(0, 0);
   }
@@ -6497,29 +6523,38 @@ window.RecChainMap =
     });
   });
 
-  /* ---- start-up: restore a signed-in member, or an unsaved map that survived a redirect ---- */
+  /* ---- start-up ----
+     Member: straight to My maps. (Just paid, with a map in progress: back into that very map.)
+     Signed in but not paid: never My maps. They stay on their map and see the payment step.
+     Signed out: the three questions (or the sign-in box over whatever page they are on). */
+  function bootDone() { document.documentElement.classList.remove('boot'); }
+  function intoMap(d) {
+    loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open');
+    return persistNow().then(function () { A.draft.clear(); setView('front'); window.scrollTo(0, 0); syncAcct(); });
+  }
+  function unpaidStart(d, hasDraft) {
+    paywalled = true;
+    if (hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); setView('front'); }
+    syncAcct();
+    var intent = false; try { intent = !!sessionStorage.getItem('elva.signinIntent'); sessionStorage.removeItem('elva.signinIntent'); } catch (e) { }
+    if (window.ELVA_RETURNED || (window.ELVA_PAYING && window.ELVA_PAYING())) pwOpen('confirming');
+    else if (intent) pwOpen('checkout', 'signin');
+  }
   if (A) A.init().then(function () {
     var d = A.draft.take(); syncAcct();
-    var startupParams = new URLSearchParams(location.search);
-    var forceNewMap = startupParams.get('new') === '1';
-    var returnTo = window.ELVA_RETURN_TO || startupParams.get('return_to') || '';
-    var paymentReturned = !!window.ELVA_PAYMENT_VERIFIED;
-    var hasDraft = !!(d && d.order && d.order.length);
-    if (paymentReturned && A.gated() && A.isMember() && returnTo === 'landing') { window.ELVA_RETURN_TO = ''; location.replace('/'); return; }
-    if (paymentReturned && A.gated() && A.isMember() && returnTo === 'map') {
-      if (hasDraft) { loadSnapshot(d); A.draft.clear(); }
-      persistNow();
-      window.ELVA_RETURN_TO = '';
-    }
+    var hasDraft = !!(d && d.order && d.order.length), backFromPay = !!window.ELVA_RETURNED;
     if (A.gated() && !A.user() && window.ELVA_CLAIM) pwOpen('account', 'claim');
-    else if (A.gated() && !A.user() && forceNewMap && returnTo === 'landing') pwOpen('account', 'unlock');
-    /* anyone who is signed in always starts at "My maps". A map saved before paying is filed there first. A signed-out visitor always starts at the three questions: an old unsaved map is never loaded over them. */
-    else if (!paymentReturned && !forceNewMap && A.gated() && A.isMember() && hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); persistNow().then(function () { A.draft.clear(); openDash(); }); }
-    else if (!paymentReturned && !forceNewMap && A.gated() && A.user() && A.isMember()) openDash();
-    else if (A.gated() && A.user() && !A.isMember()) pwOpen('checkout', 'unlock');
+    else if (A.gated() && A.user() && A.isMember()) {
+      try { sessionStorage.removeItem('elva.signinIntent'); } catch (e) { }
+      if (hasDraft && backFromPay) intoMap(d);
+      else if (hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; persistNow().then(function () { A.draft.clear(); openDash(); }); }
+      else openDash();
+    }
+    else if (A.gated() && A.user()) unpaidStart(d, hasDraft);
     else if (A.gated() && location.hash === '#sign-in') pwOpen('account', 'signin');
     if (location.hash === '#sign-in') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
-  }, function () { syncAcct(); });
+    bootDone();
+  }, function () { syncAcct(); bootDone(); });
   window.ElvaAccountUI = { openPaywall: openPaywall, locked: locked, openDash: openDash, currentMapId: function () { return currentMapId; }, flush: persistNow };
   window.bodyMap = { viewSvg: viewSvg, nodeMapSvg: nodeMapSvg,
     recAnalysis: recAnalysis, historyView: historyView, analysisView: analysisView, historyOnFile: historyOnFile, renderRecs: renderRecs, intake: function () { return intake; },

@@ -85,7 +85,7 @@ test('checkout: needs sign-in, creates a $29 payment session, refuses members', 
   const r = await checkout(req('/api/checkout', { method: 'POST', cookie: c })); assert.equal(r.status, 200);
   assert.equal((await r.json()).url, 'https://checkout.stripe.com/c/pay/cs_test_1');
   assert.equal(body.get('mode'), 'payment'); assert.equal(body.get('line_items[0][price_data][unit_amount]'), '2900'); assert.equal(body.get('line_items[0][price_data][currency]'), 'usd');
-  assert.equal(body.get('client_reference_id'), 'lisa@example.com'); assert.equal(body.get('success_url'), SITE + '/app/?session_id={CHECKOUT_SESSION_ID}&return_to=map');
+  assert.equal(body.get('client_reference_id'), 'lisa@example.com'); assert.equal(body.get('success_url'), SITE + '/app/?session_id={CHECKOUT_SESSION_ID}');
   const m = await (async () => { const st = globalThis.fetch; fakeFetch({ 'POST api.resend.com/emails': async (i) => { sent.push(JSON.parse(i.body)); return { body: {} }; } }); const c2 = await signedIn('paid@example.com', true); globalThis.fetch = st; return c2; })(); assert.equal((await checkout(req('/api/checkout', { method: 'POST', cookie: m }))).status, 409);
 });
 test('webhook: bad signature refused, paid session grants lifetime access once', async () => {
@@ -223,7 +223,7 @@ test('payment links: buttons return the Stripe link; a paid link session unlocks
   const calls = fakeFetch({});
   assert.equal((await (await guest(req('/api/checkout/guest', { method: 'POST' }))).json()).url, 'https://buy.stripe.com/life');
   assert.equal((await (await coaching(req('/api/coaching/checkout', { method: 'POST' }))).json()).url, 'https://buy.stripe.com/coach');
-  assert.equal((await (await checkout(req('/api/checkout', { method: 'POST', cookie: c }))).json()).url, 'https://buy.stripe.com/life?prefilled_email=anna%40example.com');
+  assert.equal((await (await checkout(req('/api/checkout', { method: 'POST', cookie: c }))).json()).url, 'https://buy.stripe.com/life?prefilled_email=anna%40example.com&client_reference_id=e_YW5uYUBleGFtcGxlLmNvbQ');
   const pay = (o) => { const raw = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_1', mode: 'payment', payment_link: 'plink_1', payment_status: 'paid', amount_subtotal: 2900, amount_total: 2900, customer_details: { email: 'Buyer@Example.com' }, ...o } } }); return webhook(req('/api/stripe/webhook', { method: 'POST', raw, headers: { 'stripe-signature': stripeSig(raw) } })); };
   /* coaching ($99) never grants membership */
   await pay({ id: 'cs_live_c', amount_subtotal: 9900, amount_total: 9900 });
@@ -238,10 +238,27 @@ test('payment links: buttons return the Stripe link; a paid link session unlocks
   /* a free promo code (100% off) on the $29 link also unlocks */
   await pay({ id: 'cs_live_2', payment_status: 'no_payment_required', amount_total: 0, customer_details: { email: 'friend@example.com' } });
   assert.equal((await getUser('friend@example.com')).member, true);
-  /* A receipt for another email must never unlock whichever account happens to be signed in. */
+  /* someone already signed in with a different email than they paid with: the receipt unlocks the account they are in */
   await pay({ id: 'cs_live_3', customer_details: { email: 'other@example.com' } });
-  assert.equal((await verify(req('/api/checkout/verify?session_id=cs_live_3', { cookie: c }))).status, 403);
-  assert.equal((await getUser('anna@example.com')).member, false);
-  assert.equal((await getUser('other@example.com')).member, true);
+  assert.equal((await (await verify(req('/api/checkout/verify?session_id=cs_live_3', { cookie: c }))).json()).member, true);
+  assert.equal((await getUser('anna@example.com')).member, true);
   assert.equal(calls.filter((x) => x.url.includes('api.stripe.com')).length, 0);
+});
+
+test('a signed-in account that pays is recorded as a member under its own email, even if another email is typed at Stripe; signing in never grants membership', async () => {
+  setEnv({ PAY_LINK_LIFETIME: 'https://buy.stripe.com/life', STRIPE_SECRET_KEY: '' });
+  await pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signup', email: 'maya@example.com', password: 'longenough1' } }));
+  /* flow 3: sign in again as an unpaid account -> still not a member */
+  const si = await pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signin', email: 'maya@example.com', password: 'longenough1' } }));
+  const ck = cookieFrom(si);
+  assert.equal((await (await me(req('/api/me', { cookie: ck }))).json()).member, false);
+  const link = (await (await checkout(req('/api/checkout', { method: 'POST', cookie: ck }))).json()).url;
+  const ref = new URL(link).searchParams.get('client_reference_id');
+  const raw = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_m1', mode: 'payment', payment_link: 'plink_1', payment_status: 'paid', amount_subtotal: 2900, amount_total: 2900, client_reference_id: ref, customer_details: { email: 'typed-elsewhere@example.com' } } } });
+  assert.equal((await webhook(req('/api/stripe/webhook', { method: 'POST', app: false, raw, headers: { 'stripe-signature': stripeSig(raw) } }))).status, 200);
+  assert.equal((await (await me(req('/api/me', { cookie: ck }))).json()).member, true);
+  assert.equal(await getUser('typed-elsewhere@example.com'), null);
+  /* a returning member signs in -> member, no payment step */
+  const again = await pwAuth(req('/api/auth/password', { method: 'POST', body: { mode: 'signin', email: 'maya@example.com', password: 'longenough1' } }));
+  assert.equal((await (await me(req('/api/me', { cookie: cookieFrom(again) }))).json()).member, true);
 });

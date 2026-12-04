@@ -10,7 +10,14 @@ const LINKS = { lifetime: 'https://buy.stripe.com/28EaEXfz6gd52NpfSB8Vi00', coac
 export function payLink(kind, email) {
   const v = env('PAY_LINK_' + kind.toUpperCase()); const url = v === undefined ? LINKS[kind] : v;
   if (!url || !/^https:\/\/(buy|donate)\.stripe\.com\//.test(url)) return '';
-  return email ? url + (url.includes('?') ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email) : url;
+  return email ? url + (url.includes('?') ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email) + '&client_reference_id=' + refId(email) : url;
+}
+/* Stripe only allows letters, digits, - and _ in a client reference, so the account email travels as e_<base64url>. Old-style plain emails still decode. */
+export const refId = (email) => 'e_' + Buffer.from(String(email).trim().toLowerCase()).toString('base64url');
+export function unrefId(id) {
+  const s = String(id || ''); if (!s) return null;
+  if (s.startsWith('e_')) { try { return normEmail(Buffer.from(s.slice(2), 'base64url').toString()); } catch (e) { return null; } }
+  return normEmail(s);
 }
 
 /* The site's own address: your own SITE_URL if you set one, otherwise the address Netlify gives every site (URL), otherwise the address the request came to. */
