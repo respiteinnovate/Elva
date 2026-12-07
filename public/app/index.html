@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body class="intake-open">
 <style>html.boot #intakePage{visibility:hidden}</style>
-<script>(function(){try{var h=document.documentElement,q=location.search.indexOf('session_id=')>-1;if(q||location.hash==='#sign-in'||localStorage.getItem('elva.in')||localStorage.getItem('elva.claim')||localStorage.getItem('elva.paying')){h.classList.add('boot');setTimeout(function(){h.classList.remove('boot');},7000);}}catch(e){}})();</script>
+<script>(function(){try{var h=document.documentElement,q=location.search.indexOf('session_id=')>-1;var st=false;try{st=!!sessionStorage.getItem('elva.start')}catch(e){}if(q||location.hash==='#sign-in'||localStorage.getItem('elva.claim')||localStorage.getItem('elva.paying')||(localStorage.getItem('elva.in')&&!st)){h.classList.add('boot');setTimeout(function(){h.classList.remove('boot');},7000);}}catch(e){}})();</script>
 <title>Body Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,7 +212,43 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .cn-lab{font-family:var(--font-body);font-weight:500;fill:#B01E30}
 .cn-lab.on{font-weight:600;fill:#8F1626}
 .cn-l.dim{opacity:.28}
-.chain-card.hl{border-left:3px solid #D22B3C}
+
+
+.t-myo{--tc:#D22B3C;--td:#8F1626;--tt:#fff}.t-sling{--tc:#2F7B80;--td:#1E5559;--tt:#fff}.t-closed{--tc:#F29A2E;--td:#9A5608;--tt:#1d2733}.t-post{--tc:#6AA784;--td:#2F6A49;--tt:#1d2733}.t-head{--tc:#2C4457;--td:#182A38;--tt:#fff}
+.stage{background:#F4F6F8;border-color:#E2E6EA}
+.cn-l.t-myo,.cn-l.t-sling,.cn-l.t-closed,.cn-l.t-post,.cn-l.t-head{stroke:var(--tc)}
+.cn-l.t-sling{stroke-dasharray:9 3 2 3}.cn-l.t-closed{stroke-dasharray:2 3}.cn-l.t-post{stroke-dasharray:10 4}.cn-l.t-head{stroke-dasharray:4 2 1 2}
+.cn-l.on.t-sling,.cn-l.on.t-closed,.cn-l.on.t-post,.cn-l.on.t-head{stroke-dasharray:none}
+.cn-l.on{stroke-width:2.6px;opacity:1;filter:drop-shadow(0 0 2.5px var(--tc))}
+.cn-l.dim{opacity:.2}.cn-tap.dim{opacity:.5}
+.cn-n.gap.t-sling,.cn-n.gap.t-closed,.cn-n.gap.t-post,.cn-n.gap.t-head{stroke:var(--tc)}
+.cn .cn-n.gap.on{fill:var(--tc);stroke:#fff;stroke-width:1.6px}
+.cn .cn-halo{fill:var(--tc);opacity:.5}
+.cn-tap .cn-lead{stroke:var(--tc)}
+.cn-tap .cn-bg{fill:#fff;stroke:var(--tc);stroke-width:1.4px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1.5px rgba(20,30,40,.14))}
+.cn-tap.on .cn-bg,.cn-tap.sel .cn-bg{stroke-width:3px;filter:drop-shadow(0 0 3px var(--tc))}
+.cn-tap .cn-lab,.cn-tap.sel .cn-lab,.cn-lab.on{fill:#1d2733}
+.cn-tap .cn-ty{fill:var(--td);font-weight:700;font-size:.86em}
+.cn-tap .cn-chev{stroke:var(--td)}
+.chains li.chain-card{border-left:6px solid var(--tc,#D22B3C)!important}
+.ty-txt{font-weight:700;color:var(--td)}
+.ty-row{display:flex;align-items:center;gap:8px;margin:10px 12px 0}
+.ty-chip{display:inline-block;background:var(--tc);color:var(--tt);font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 11px}
+.ty-q{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink-2);background:#fff;color:var(--ink);font-weight:700;font-size:15px;line-height:1;padding:0;cursor:pointer}
+.cd b.an{font-weight:700}
+#typeCounter{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin:0;padding:10px 10px 0}
+#typeCounter[hidden]{display:none}
+#typeCounter span{display:inline-flex;align-items:center;gap:6px;border:1px solid #E2E6EA;border-radius:999px;background:#fff;padding:3px 11px 3px 3px;font-size:12.5px;font-weight:600;color:var(--ink);box-shadow:0 1px 2px rgba(20,30,40,.06)}
+#typeCounter span i{font-style:normal;display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--tc);color:var(--tt);font-weight:700;font-size:13px}
+.ty-pop{position:fixed;inset:0;z-index:9999;background:rgba(20,30,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.ty-pop[hidden]{display:none}
+.ty-pop .box{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:18px 18px 16px;border-top:8px solid var(--tc);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ty-pop h3{margin:0 0 4px;font-size:18px;color:var(--ink)}
+.ty-pop .also{margin:0 0 10px;font-size:14px;color:var(--ink-2)}
+.ty-pop p.def{margin:0 0 14px;font-size:16px;line-height:1.55;color:var(--ink)}
+.ty-pop button.cl{width:100%;min-height:44px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.cn .cn-halo{animation:none;opacity:.35}}
+
 .cn-bg{fill:transparent}
 .cn-tap.sel .cn-bg{fill:#FCE9EC;stroke:#D22B3C;stroke-width:1px;vector-effect:non-scaling-stroke}
 .cn-tap.sel .cn-lab{font-weight:700;fill:#8F1626}
@@ -4346,8 +4382,6 @@ window.RecChainMap =
     h += '<p>' + esc(c.runs) + '</p>' + trailHtml(an, c.trail);
     c.analysis.forEach(function (a) { h += '<p>' + esc(a.a) + (a.b ? '<strong>' + esc(a.b) + '</strong>' : '') + esc(a.c || '') + '</p>'; });
     if (c.causes.length) h += '<p class="rc-qh"><strong>' + esc(c.causesHead) + '</strong></p>' + bullets(c.causes.map(function (t) { return '<li>' + esc(t) + '</li>'; }));
-    var ms = muscleOf ? c.parts.map(function (p) { var l = muscleOf(p.nodes); return l.length ? '<li><strong>' + esc(cap(p.label)) + ':</strong> ' + esc(l.join(', ')) + '</li>' : ''; }).filter(Boolean) : [];
-    if (ms.length) h += '<p class="rc-qh"><strong>Muscles that may be involved:</strong></p>' + bullets(ms);
     return h + '</div>';
   }
   function cardsHtml(an, muscleOf, shotsOf) {
@@ -4365,7 +4399,8 @@ window.RecChainMap =
         if (m) m[1].split(/;\s*/).forEach(function (n) { if (n) li.push('<li>' + esc(n) + '</li>'); });
         else li.push('<li>' + (/^You marked/.test(t) ? '<strong>Marked in main concern area:</strong> ' + esc(t) : leadBold(t)) + '</li>');
       });
-      h += '<div class="rc-an-b"><h4>Lines found in your map</h4>' + bullets(li) + '</div>';
+      var LCAP = 5, lmore = li.length > LCAP ? li.length - LCAP : 0;
+      h += '<div class="rc-an-b"><h4>Lines found in your map</h4>' + bullets(li.slice(0, LCAP)) + (lmore ? '<p class="rc-more">+' + lmore + ' more lines found, shown in your detailed results.</p>' : '') + '</div>';
     }
     return h + '</div>';
   }
@@ -4398,11 +4433,6 @@ window.RecChainMap =
     h += '<div class="rc-intro"><h1>Your Recommendations</h1><p>Based on the areas you marked on your Body Map. These are ideas to explore with a licensed clinician, not a diagnosis.</p></div>';
     var NEW = !!(res.hasRecognizedPathways && hasMain(ctx.analysis) && ctx.analysis.cards && ctx.analysis.cards.length);
     if (NEW) h += summaryHtml(ctx.analysis, res.sections.understandingAnchorPoints, careList(res.sections.whatToShareWithCareTeam.prompts, ctx.analysis).length);
-    if (ctx.areaRows && ctx.areaRows.length) {
-      var lab = function (t) { return t ? esc(t.charAt(0).toUpperCase() + t.slice(1)) : '\u2014'; };
-      h += '<div class="rc-based"><h3>Areas you marked</h3><div class="rc-tw"><table class="rc-atab rc-areas"><thead><tr><th scope="col">Area</th><th scope="col">Pain or tension</th><th scope="col">Constant or transient</th></tr></thead><tbody>' +
-        ctx.areaRows.map(function (r) { return '<tr><th scope="row">' + esc(r.label) + '</th><td>' + lab(r.type) + '</td><td>' + lab(r.freq) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-    } else if (ctx.areas.length) h += '<div class="rc-based"><h3>Areas you marked</h3><div class="rc-chips">' + chips(ctx.areas.slice(0, 12)) + (ctx.areas.length > 12 ? '<span class="rc-more">+' + (ctx.areas.length - 12) + ' more</span>' : '') + '</div></div>';
     if (sf.hasRedFlag) {
       h += '<div class="rc-alert" role="alert"><strong>Please check in with a clinician first</strong><p>' + esc(sf.redFlagNotice) + '</p>' +
         (sf.matchedKeywords.length ? '<p class="rc-alert-sub">What your notes mention: ' + esc(sf.matchedKeywords.join(', ')) + '.</p>' : '') + '</div>';
@@ -5160,7 +5190,7 @@ window.RecChainMap =
   function chainBodyHtml(x) {
     var c = x.chain, hits = {}, first = x.idx[0], last = x.idx[x.idx.length - 1];
     x.hits.forEach(function (id) { hits[id] = 1; });
-    var h = '<p class="cd">' + esc(c.description) + '</p><p class="cmech">' + esc(c.mechanismSummary) + '</p><div class="cnodes">';
+    var tk = tkey(c.category), h = '<div class="ty-row"><span class="ty-chip t-' + tk + '">' + TYPES[tk].n + '</span><button type="button" class="ty-q" data-ty="' + tk + '" aria-label="What is a ' + TYPES[tk].n + '?">?</button></div><p class="cd"><b class="an">Anatomy:</b> ' + esc(c.description) + '</p><p class="cmech">' + esc(c.mechanismSummary) + '</p><div class="cnodes">';
     c.nodes.forEach(function (id, i) {
       if (i < first || i > last) return;
       h += '<span class="nd ' + (hits[id] ? 'hit' : 'gap') + '"><b>' + esc(KE.nodes[id].name) + '</b><small>' + (hits[id] ? 'You marked this' : 'Between your spots') + '</small></span>';
@@ -5364,6 +5394,38 @@ window.RecChainMap =
     return shown;
   }
   /* thin red "flight path" arcs for each implicated chain, with its exact backend name in the right margin */
+  var TYPES = {
+    myo: { n: 'Myofascial line', s: 'Myofascial', also: '', d: 'A line of muscle and connective tissue (fascia) that runs through the body. It may show where tension travels from one area to another.' },
+    sling: { n: 'Functional sling', s: 'Sling', also: '', d: 'A cross-body link of muscles working together. One side of the body may be loading the other side when you walk, throw or twist.' },
+    closed: { n: 'Movement chain', s: 'Movement chain', also: 'Also called a closed kinetic chain', d: 'A series of joints and muscles that move together when your foot is fixed on the ground, such as when you stand, squat or walk. It may show how load travels up from your feet.' },
+    post: { n: 'Postural pattern', s: 'Postural', also: '', d: 'A habitual pattern. It may point to how you sit, stand or hold your head over time, which could be adding to this area.' },
+    head: { n: 'Head-jaw chain', s: 'Head-jaw chain', also: 'Also called a craniocervical kinetic chain', d: 'A movement chain linking the jaw, neck and head. It may relate to habits such as jaw clenching or screen posture.' }
+  };
+  var tyLast = null;
+  function openTypePop(k, from) {
+    var t = TYPES[k]; if (!t) return; tyLast = from || null;
+    var pop = document.getElementById('tyPop');
+    if (!pop) {
+      pop = document.createElement('div'); pop.id = 'tyPop'; pop.className = 'ty-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-labelledby', 'tyPopT');
+      pop.innerHTML = '<div class="box"><h3 id="tyPopT"></h3><p class="also"></p><p class="def"></p><button type="button" class="cl">Close</button></div>';
+      document.body.appendChild(pop);
+      var close = function () { pop.hidden = true; if (tyLast && tyLast.focus) tyLast.focus(); };
+      pop.addEventListener('click', function (e) { if (e.target === pop || e.target.closest('.cl')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
+    }
+    pop.className = 'ty-pop t-' + k;
+    pop.querySelector('h3').textContent = t.n; var al = pop.querySelector('.also'); al.textContent = t.also; al.hidden = !t.also;
+    pop.querySelector('.def').textContent = t.d; pop.hidden = false; pop.querySelector('.cl').focus();
+  }
+  function tkey(cat) { return cat === 'Functional Sling' ? 'sling' : cat === 'Closed Kinetic Chain' ? 'closed' : cat === 'Postural Kinetic Pattern' ? 'post' : cat === 'Craniocervical Kinetic Chain' ? 'head' : 'myo'; }
+  function renderTypeCounter(l) {
+    var el = document.getElementById('typeCounter'), vp = document.getElementById('viewport'); if (!vp) return;
+    if (!el) { el = document.createElement('div'); el.id = 'typeCounter'; vp.parentNode.insertBefore(el, vp); }
+    var seen = {}, cnt = {}; (l || []).forEach(function (x) { var k = tkey(x.chain.category), u = k + '|' + x.chain.family; if (seen[u]) return; seen[u] = 1; cnt[k] = (cnt[k] || 0) + 1; });
+    var keys = ['myo', 'sling', 'closed', 'post', 'head'].filter(function (k) { return cnt[k]; });
+    el.hidden = !keys.length;
+    el.innerHTML = keys.map(function (k) { return '<span class="t-' + k + '"><i>' + cnt[k] + '</i>' + TYPES[k].s + '</span>'; }).join('');
+  }
   function overlayHtml(list) {
     var fig = state.view, sel = patCache ? patCache.sel : {}, dimOthers = isMobile() && pickedIds().length > 0;
     if (!list.length) return '';
@@ -5380,13 +5442,13 @@ window.RecChainMap =
         }
         prev = q.p;
       });
-      arcs += '<path class="cn-l' + (on ? ' on' : (dimOthers ? ' dim' : '')) + '" d="' + d + '"/>';
+      arcs += '<path class="cn-l t-' + tkey(o.x.chain.category) + (on ? ' on' : (dimOthers ? ' dim' : '')) + '" d="' + d + '"/>';
       o.pts.forEach(function (q) {
         var hit = sel[q.n];
         if (hit) dots += '<circle class="cn-n hit" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5.5"' + (hit.type ? ' style="fill:' + TYPE_FILL[hit.type] + '"' : '') + '/>';
         else {
-          if (on) dots += '<circle class="cn-halo" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5"/>';
-          dots += '<circle class="cn-n gap' + (on ? ' on' : '') + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="' + (on ? '5' : '3.6') + '"/>';
+          if (on) dots += '<circle class="cn-halo t-' + tkey(o.x.chain.category) + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5"/>';
+          dots += '<circle class="cn-n gap t-' + tkey(o.x.chain.category) + (on ? ' on' : '') + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="' + (on ? '5' : '3.6') + '"/>';
         }
       });
       o.anchor = o.pts.reduce(function (a, q) { return q.p.x > a.x ? q.p : a; }, o.pts[0].p);
@@ -5394,12 +5456,12 @@ window.RecChainMap =
     /* the red (and selected) lines are labelled first, level with where they end; the grey labels fill in around them */
     var occ = [];
     list.slice().sort(function (a, b) { return a.anchor.y - b.anchor.y; }).forEach(function (o) {
-      var lines = wrap(chainName(o.x.chain), cpl), y = o.anchor.y, hh = lines.length * lh + 6, moved = true, guard = 0;
+      var lines = wrap(chainName(o.x.chain), cpl).concat([TYPES[tkey(o.x.chain.category)].n]), y = o.anchor.y, hh = lines.length * lh + 6, moved = true, guard = 0;
       while (moved && guard++ < 80) { moved = false; for (var oi = 0; oi < occ.length; oi++) { if (y - fs < occ[oi][1] + 3 && y - fs + hh > occ[oi][0] - 3) { y = occ[oi][1] + 3 + fs; moved = true; } } }
       occ.push([y - fs, y - fs + hh]);
-      var on = isOn(o.x.chain.id), lx = 360 + 8, bw = cpl * fs * 0.55 + 8 + fs, bh = lines.length * lh + 6;
-      labels += '<g class="cn-tap' + '' + (on ? ' on' : '') + (isMobile() && isPicked(o.x.chain.id) ? ' sel' : '') + (!on && dimOthers ? ' dim' : '') + '" data-chain="' + o.x.chain.id + '"><rect class="cn-bg" x="' + (lx - 4) + '" y="' + (y - fs).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4"/><path class="cn-lead" d="M' + o.anchor.x.toFixed(1) + ',' + o.anchor.y.toFixed(1) + ' L' + (lx - 3) + ',' + (y - 3).toFixed(1) + '"/><text class="cn-lab' + '' + (on ? ' on' : '') + '" style="font-size:' + fs.toFixed(1) + 'px" x="' + lx + '" y="' + y.toFixed(1) + '">' +
-        lines.map(function (t, i) { return '<tspan x="' + lx + '" dy="' + (i ? lh.toFixed(1) : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>' +
+      var on = isOn(o.x.chain.id), lx = 360 + 8, bw = cpl * fs * 0.55 + 4 + fs, bh = lines.length * lh + 6;
+      labels += '<g class="cn-tap t-' + tkey(o.x.chain.category) + '' + (on ? ' on' : '') + (isMobile() && isPicked(o.x.chain.id) ? ' sel' : '') + (!on && dimOthers ? ' dim' : '') + '" data-chain="' + o.x.chain.id + '"><rect class="cn-bg" x="' + (lx - 4) + '" y="' + (y - fs).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="8"/><path class="cn-lead" d="M' + o.anchor.x.toFixed(1) + ',' + o.anchor.y.toFixed(1) + ' L' + (lx - 3) + ',' + (y - 3).toFixed(1) + '"/><text class="cn-lab' + '' + (on ? ' on' : '') + '" style="font-size:' + fs.toFixed(1) + 'px" x="' + (lx + 5) + '" y="' + y.toFixed(1) + '">' +
+        lines.map(function (t, i) { return '<tspan' + (i === lines.length - 1 ? ' class="cn-ty"' : '') + ' x="' + (lx + 5) + '" dy="' + (i ? lh.toFixed(1) : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>' +
         ('<path class="cn-chev" d="M' + (lx - 4 + bw - fs * 0.8).toFixed(1) + ',' + (y - fs + bh / 2 - fs * 0.32).toFixed(1) + ' l' + (fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + ' l' + (-fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + '"/>') + '</g>';
     });
     return '<g class="cn"><g pointer-events="none">' + arcs + dots + '</g>' + labels + '</g>';
@@ -5420,7 +5482,7 @@ window.RecChainMap =
   function renderPatternPanel() {
     var box = $('#panePattern'); if (!box) return;
     box.hidden = !KE || state.order.length < 2;
-    if (box.hidden) return;
+    if (box.hidden) { renderTypeCounter([]); return; }
     var l = patterns(), n = state.order.length, h = '';
     h += '<div class="sum-head"><h2>Your pattern</h2><span>' + (l.length ? l.length + (l.length === 1 ? ' chain' : ' chains') : '') + '</span></div>';
     if (n < 2) h += '<p class="empty">Mark at least two areas on the body and your pattern will appear here. The chains shown are body lines that run through two or more of your spots.</p>';
@@ -5431,14 +5493,14 @@ window.RecChainMap =
       var shown = state.showAll ? l : l.slice(0, CHAIN_LIMIT);
       shown.forEach(function (x) {
         var c = x.chain, on = isOnPicked(c.id), pk = isMobile() && isPicked(c.id);
-        h += '<li class="chain-card' + (tp.indexOf(c.id) > -1 ? ' hl' : '') + (on ? ' on' : '') + (pk ? ' picked' : '') + '" data-chain="' + c.id + '"><button type="button" class="chain-pick" aria-pressed="' + on + '"><span class="ct"><strong>' + esc(chainName(c)) + '</strong><small>' + (tp.indexOf(c.id) === 0 ? 'Main pattern \u00B7 ' : tp.indexOf(c.id) === 1 ? 'Also involved \u00B7 ' : '') + esc(c.category) + '</small></span><span class="cm">' + (pk ? '<em class="tag-sel">Selected</em>' : '') + x.hits.length + ' of ' + c.nodes.length + ' points</span></button>';
+        h += '<li class="chain-card t-' + tkey(c.category) + (tp.indexOf(c.id) > -1 ? ' hl' : '') + (on ? ' on' : '') + (pk ? ' picked' : '') + '" data-chain="' + c.id + '"><button type="button" class="chain-pick" aria-pressed="' + on + '"><span class="ct"><strong>' + esc(chainName(c)) + '</strong><small>' + (tp.indexOf(c.id) === 0 ? 'Main pattern \u00B7 ' : tp.indexOf(c.id) === 1 ? 'Also involved \u00B7 ' : '') + '<span class="ty-txt t-' + tkey(c.category) + '">' + TYPES[tkey(c.category)].n + '</span></small></span><span class="cm">' + (pk ? '<em class="tag-sel">Selected</em>' : '') + x.hits.length + ' of ' + c.nodes.length + ' points</span></button>';
         if (on) h += chainBodyHtml(x);
         h += '</li>';
       });
       h += '</ol>';
       if (l.length > CHAIN_LIMIT) h += '<button type="button" class="btn" id="btnMoreChains">' + (state.showAll ? 'Show fewer' : 'Show all ' + l.length + ' chains') + '</button>';
     }
-    box.innerHTML = h;
+    box.innerHTML = h; renderTypeCounter(l);
   }
   /* ---------- phone: bottom drawer (the selected-pathway bar under the map was removed) ---------- */
   function shortName(c) { return chainName(c); }
@@ -5837,6 +5899,7 @@ window.RecChainMap =
   });
   $('#tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setView(b.getAttribute('data-view')); });
   $('#panePattern').addEventListener('click', function (e) {
+    var tq = e.target.closest('.ty-q'); if (tq) { openTypePop(tq.getAttribute('data-ty'), tq); return; }
     if (e.target.id === 'btnMoreChains') { state.showAll = !state.showAll; renderPatternPanel(); return; }
     var b = e.target.closest('.chain-pick'), li = e.target.closest('li[data-chain]');
     if (b && li) {
@@ -6543,10 +6606,12 @@ window.RecChainMap =
   if (A) A.init().then(function () {
     var d = A.draft.take(); syncAcct();
     var hasDraft = !!(d && d.order && d.order.length), backFromPay = !!window.ELVA_RETURNED;
+    var startIntent = false; try { startIntent = !!sessionStorage.getItem('elva.start'); sessionStorage.removeItem('elva.start'); } catch (e) { }
     if (A.gated() && !A.user() && window.ELVA_CLAIM) pwOpen('account', 'claim');
     else if (A.gated() && A.user() && A.isMember()) {
       try { sessionStorage.removeItem('elva.signinIntent'); } catch (e) { }
-      if (hasDraft && backFromPay) intoMap(d);
+      if (startIntent && !backFromPay && !hasDraft) { /* tapped Start your body map: begin a new map at the three questions */ }
+      else if (hasDraft && backFromPay) intoMap(d);
       else if (hasDraft) { loadSnapshot(d); $('#intakePage').hidden = true; persistNow().then(function () { A.draft.clear(); openDash(); }); }
       else openDash();
     }

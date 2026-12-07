@@ -20,7 +20,18 @@
   function open(e) { opener = document.activeElement; m.hidden = false; setTimeout(function () { $('siEmail').focus(); }, 30); }
   function close() { m.hidden = true; if (opener && opener.focus) try { opener.focus(); } catch (e) { } }
   function err(t) { var e = $('siErr'); e.textContent = t; e.hidden = !t; }
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.nav-signin'); if (a) { e.preventDefault(); open(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('a'); if (!t) return;
+    if (t.classList.contains('nav-signin')) { e.preventDefault(); if (t.getAttribute('data-out')) signOut(); else open(); return; }
+    if ((t.getAttribute('href') || '') === '/app/') { try { sessionStorage.setItem('elva.start', '1'); } catch (x) { } }   /* Start your body map always begins at the three questions */
+  });
+  /* when signed in, the top-right button says Sign out */
+  function nav() { return document.querySelector('a.nav-signin'); }
+  function showOut(on) { var a = nav(); if (!a) return; if (on) { a.textContent = 'Sign out'; a.setAttribute('data-out', '1'); } else { a.textContent = 'Sign in'; a.removeAttribute('data-out'); } }
+  function signOut() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Elva': '1' } }).catch(function () { }).then(function () { try { localStorage.removeItem('elva.in'); localStorage.removeItem('elva.paying'); localStorage.removeItem('elva.paySid'); } catch (x) { } showOut(false); }); }
+  var flagged = false; try { flagged = !!localStorage.getItem('elva.in'); } catch (x) { }
+  if (flagged) showOut(true);
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { var on = !!(j && j.user); try { if (on) localStorage.setItem('elva.in', '1'); else localStorage.removeItem('elva.in'); } catch (x) { } showOut(on); }).catch(function () { });
   $('siX').addEventListener('click', close);
   m.addEventListener('click', function (e) { if (e.target === m) close(); });
   document.addEventListener('keydown', function (e) {
