@@ -27,7 +27,7 @@
   });
   /* when signed in, the top-right button says Sign out */
   function nav() { return document.querySelector('a.nav-signin'); }
-  function showOut(on) { var a = nav(); if (!a) return; if (on) { a.textContent = 'Sign out'; a.setAttribute('data-out', '1'); } else { a.textContent = 'Sign in'; a.removeAttribute('data-out'); } }
+  function showOut(on) { var a = nav(); if (!a) return; var ex = document.querySelector('a.nav-myapp'); if (on) { a.textContent = 'Sign out'; a.setAttribute('data-out', '1'); if (!ex) { var l = document.createElement('a'); l.className = 'nav-anchor nav-myapp'; l.href = '/app/?my=1'; l.textContent = 'My body map'; a.parentNode.insertBefore(l, a); } } else { a.textContent = 'Sign in'; a.removeAttribute('data-out'); if (ex) ex.parentNode.removeChild(ex); } }
   function signOut() { fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Elva': '1' } }).catch(function () { }).then(function () { try { localStorage.removeItem('elva.in'); localStorage.removeItem('elva.paying'); localStorage.removeItem('elva.paySid'); } catch (x) { } showOut(false); }); }
   var flagged = false; try { flagged = !!localStorage.getItem('elva.in'); } catch (x) { }
   if (flagged) showOut(true);
