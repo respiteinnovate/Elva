@@ -187,23 +187,56 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
   .sheet-open .wrap{padding-bottom:58vh}
   #toast{bottom:calc(58vh + 12px)}
   /* selected-pathway bar sits under the map; the drawer opens from the bottom and closes with the X */
-  .drawer{display:block;position:fixed;left:0;right:0;bottom:0;z-index:35;max-height:52vh;overflow:auto;border-radius:18px 18px 0 0;border-bottom:0;padding:14px 16px max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -8px 32px rgba(0,0,0,.2);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .drawer{display:block;position:fixed;left:0;right:0;bottom:0;z-index:35;max-height:62vh;overflow:auto;border-radius:18px 18px 0 0;border-bottom:0;padding:14px 16px max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -8px 32px rgba(0,0,0,.2);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .drawer[hidden]{display:none}
-  .dr-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
-  .dr-head h2{margin:2px 0 2px}
+  .dr-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:16px}
+  .dr-head h2{margin:10px 0 2px}
   .dr-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:4px}
   .dr-tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);border-radius:999px;font:inherit;font-size:12.5px;min-height:34px;padding:4px 12px;white-space:nowrap}
   .dr-tabs button[aria-selected="true"]{border-color:#D22B3C;background:#FCE9EC;color:#8F1626;font-weight:600}
-  .drawer-open .wrap{padding-bottom:54vh}
-  .drawer-open #toast{bottom:calc(54vh + 12px)}
+  .drawer-open .wrap{padding-bottom:64vh}
+  .drawer-open #toast{bottom:calc(64vh + 12px)}
   .drawer .cd,.drawer .cmech{padding:0}
 
   .drawer .ty-row{display:none}
-  .dr-ty{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+  .dr-ty{display:flex;align-items:center;gap:10px;margin:0 0 12px}
   .drawer .cd{margin:0 0 10px}
   .drawer .cmech{margin:0 0 14px}
   .drawer .cnodes{padding:0 0 12px}
+  .drawer .mus{margin:10px 0 12px}
+  .drawer .cd,.drawer .cmech{font-size:16.5px;line-height:1.55}
+  .drawer .ty-chip,.dr-ty .ty-chip{font-size:15px;padding:6px 14px}
+  .dr-head h2{font-size:21px;line-height:1.25}
+  .dr-n{font-size:16px}
+  .dr-thumb figcaption{font-size:14px}
+  .pol h3{font-size:19px}
+  .pol-key{font-size:15.5px}
+  .drawer .mus summary{font-size:17px;min-height:48px}
+  .drawer .mus-grp h4{font-size:15.5px}
+  .drawer .mus-chip{font-size:16px;min-height:44px;padding:7px 14px}
+  .nd2.flash,.mus-grp.flash{outline:3px solid #2F7B80;outline-offset:3px;border-radius:12px}
+  .dr-n{font-size:14px;color:var(--ink-2)}
+  .dr-top{display:flex;gap:16px;align-items:flex-start;margin:0 0 22px}
+  .dr-thumb{flex:0 0 60px;margin:0;text-align:center}
+  .dr-thumb svg{display:block;width:60px;height:auto;border-radius:10px;background:#F1F5F4;border:1px solid var(--line-soft)}
+  .dr-thumb figcaption{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+  .dr-txt{min-width:0;flex:1}
+  .drawer .dr-top .cd{margin:0 0 12px}.drawer .dr-top .cmech{margin:0}
+  .pol{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 14px}
+  .pol h3{margin:0;font-size:17px}
+  .pol-key{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2)}
+  .pol-key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:6px}
+  .pol-key i:first-child{margin-left:0}
+  .pol-key .k1{background:#2F7B80}.pol-key .k2{border:1.5px solid #8A949C;background:#fff}
+  .cnodes2{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;padding:0 0 16px}
+  .nd2{display:flex;max-width:100%;align-items:center;gap:6px;min-width:0;min-height:48px;padding:4px 8px 4px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;line-height:1.25;text-align:left;cursor:pointer}
+  .nd2 .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;border:1.5px solid #8A949C;background:#fff}
+  .nd2 span{flex:1;min-width:0}
+  .nd2 em{flex:0 0 auto;font-style:normal;color:var(--ink-2);font-size:17px;line-height:1;margin-left:1px}
+  .nd2.hit{background:#DDF0EE;border-color:#7FBBB6}
+  .nd2.hit .dot{background:#2F7B80;border-color:#2F7B80}
 }
+.vid{margin:18px 0 6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}.vid h4{margin:0 0 8px;font-size:15px}.vid-note{margin:0 0 10px;font-size:14px;line-height:1.5;color:#2C4457;background:#FFF6E5;border-left:4px solid #F79427;padding:8px 10px;border-radius:6px}.vid-note.small{margin:10px 0 0;font-size:12.5px;background:none;border:0;padding:0;color:#5B6672}.vid-box{position:relative;width:100%;aspect-ratio:16/9;background:#2C4457;border-radius:10px;overflow:hidden}.vid-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vid-play{position:absolute;inset:0;width:100%;border:0;background:transparent;color:#fff;font:600 18px/1 inherit;font-family:inherit;cursor:pointer}.vid-play{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center}.vid-play .vp-ic{width:52px;height:52px;border-radius:50%;background:#fff;color:#2C4457;display:flex;align-items:center;justify-content:center;font-size:20px;padding-left:4px;margin-bottom:6px}.vid-play .vp-t{font-size:18px;font-weight:600}.vid-play .vp-d{font-size:14px;font-weight:400;opacity:.92;max-width:280px;line-height:1.4}
 @media (max-width:520px){.top h1{font-size:22px}.scale{grid-template-columns:repeat(5,1fr)}}
 @media (prefers-reduced-motion:reduce){.r{transition:none}}
 /* pattern / constellation */
@@ -2541,12 +2574,12 @@ if (false) {
       backend.state.selectedAreas = {};
       Object.keys(sel).forEach(function (n) { backend.setRegionSymptom(n, sel[n].type, sel[n].frequency, sel[n].customText); });
     }
-    /* backend.evaluateKineticChains() scores every chain; a pattern needs two or more of your points on the same chain */
+    /* backend.evaluateKineticChains() scores every chain; a pattern needs three or more of your points on the same chain (two on the four short lines) */
     function analyze(sel) {
       sync(sel);
       var ev = backend.evaluateKineticChains(), out = [];
       (ev.activeChains || []).forEach(function (c) {
-        if (c.matchCount < 2) return;
+        if (c.matchCount < (c.nodes.length <= 5 ? 2 : 3)) return;   /* short lines (4 to 5 points) need 2 of your points; lines of 6 or more points need 3 */
         var idx = [], gaps = [];
         c.nodes.forEach(function (n, i) { if (sel[n]) idx.push(i); });
         c.nodes.forEach(function (n, i) { if (i > idx[0] && i < idx[idx.length - 1] && !sel[n]) gaps.push(n); });
@@ -2739,10 +2772,6 @@ if (false) {
     put('ELVA', M, y + 24, 26, 'F2', INK); put('Clinical Summary', M + 82, y + 24, 14, 'F2', TEAL); y += 36;
     put('Patient-reported body map, prepared for practitioner review', M, y + 10, 10, 'F1', TEAL); y += 15;
     put(doc.generated + '  -  Educational tool, not a diagnosis', M, y + 8, 8.6, 'F1', GREY); y += 20;
-    /* patient details box (left for the practitioner to fill in) */
-    var hd = doc.fields || [], bw = [118, 52, 52, 82, 82, 106]; rect(M, y, CW, 40, '#E6EFED');
-    var bx = M; hd.forEach(function (f, i) { put(f, bx + 7, y + 15, 8.8, 'F2', INK); put('[-]', bx + 7, y + 30, 8.8, 'F3', '#8A8A8A'); bx += bw[i] || 80; });
-    y += 52;
     (doc.flags || []).forEach(function (f) {
       var h = rich([[f.text, {}]], M + 14, CW - 24, 9.4, 13.4, INK, false) + 36; need(h + 6);
       rect(M, y, CW, h, '#F9E4E4'); rect(M, y, 4, h, '#A32A2A');
@@ -5193,18 +5222,41 @@ window.RecChainMap =
   function explicitPick() { return (isMobile() && pickedIds().length > 0) || !!currentChain(); }
   function isOn(id) { return explicitPick() ? isOnPicked(id) : (state.defId === id); }
   function patternFor(id) { var l = patterns(); for (var i = 0; i < l.length; i++) if (l[i].chain.id === id) return l[i]; return null; }
-  function chainBodyHtml(x) {
+  /* small picture for the drawer: the view that holds most of the line's points (front wins a tie), cropped to the line */
+  function thumbHtml(x) {
+    var c = x.chain, best = null, bn = 0;
+    ['front', 'back', 'left', 'right'].forEach(function (v) { if (!G.views[v]) return; var n = c.nodes.filter(function (id) { return pt(id, v); }).length; if (n > bn) { bn = n; best = v; } });
+    if (!best) return '';
+    var ps = c.nodes.map(function (id) { return pt(id, best); }).filter(Boolean), v = G.views[best];
+    var x0 = Math.min.apply(null, ps.map(function (q) { return q.x; })), x1 = Math.max.apply(null, ps.map(function (q) { return q.x; })), y0 = Math.min.apply(null, ps.map(function (q) { return q.y; })), y1 = Math.max.apply(null, ps.map(function (q) { return q.y; }));
+    var w = Math.max(x1 - x0 + 120, 200), hh = Math.max(y1 - y0 + 120, w * 1.25), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (hh > v.h) { hh = v.h; } if (w > v.w) { w = v.w; }
+    var vx = Math.min(Math.max(cx - w / 2, 0), v.w - w), vy = Math.min(Math.max(cy - hh / 2, 0), v.h - hh);
+    var svg = lineShotSvg(best, { nodes: c.nodes, marked: x.hits }, false).replace(/viewBox="[^"]*"/, 'viewBox="' + vx.toFixed(0) + ' ' + vy.toFixed(0) + ' ' + w.toFixed(0) + ' ' + hh.toFixed(0) + '"').replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"');
+    return '<figure class="dr-thumb">' + svg + '<figcaption>' + esc(VIEW_NAMES[best]) + '</figcaption></figure>';
+  }
+  function chainBodyHtml(x, inDrawer) {
     var c = x.chain, hits = {}, first = x.idx[0], last = x.idx[x.idx.length - 1];
     x.hits.forEach(function (id) { hits[id] = 1; });
-    var tk = tkey(c.category), h = '<div class="ty-row"><span class="ty-chip t-' + tk + '">' + TYPES[tk].n + '</span><button type="button" class="ty-q" data-ty="' + tk + '" aria-label="What is a ' + TYPES[tk].n + '?">?</button></div><p class="cd"><b class="an">Anatomy:</b> ' + esc(c.description) + '</p><p class="cmech">' + esc(c.mechanismSummary) + '</p><div class="cnodes">';
+    var tk = tkey(c.category), h = '<div class="ty-row"><span class="ty-chip t-' + tk + '">' + TYPES[tk].n + '</span><button type="button" class="ty-q" data-ty="' + tk + '" aria-label="What is a ' + TYPES[tk].n + '?">?</button></div>';
+    var txt = '<p class="cd"><b class="an">Anatomy:</b> ' + esc(c.description) + '</p><p class="cmech">' + esc(c.mechanismSummary) + '</p>';
+    var th = inDrawer ? thumbHtml(x) : '';
+    h += th ? '<div class="dr-top">' + th + '<div class="dr-txt">' + txt + '</div></div>' : txt;
+    if (inDrawer) h += '<div class="pol"><h3>Points on this line</h3><span class="pol-key"><i class="k1"></i>Marked <i class="k2"></i>Between</span></div><div class="cnodes2">';
+    else h += '<div class="cnodes">';
     c.nodes.forEach(function (id, i) {
       if (i < first || i > last) return;
-      h += '<span class="nd ' + (hits[id] ? 'hit' : 'gap') + '"><b>' + esc(KE.nodes[id].name) + '</b><small>' + (hits[id] ? 'You marked this' : 'Between your spots') + '</small></span>';
+      if (inDrawer) h += '<button type="button" class="nd2 ' + (hits[id] ? 'hit' : 'gap') + '" data-act="musc" data-node="' + encodeURIComponent(id) + '"><i class="dot"></i><span>' + esc(KE.nodes[id].name) + '</span>' + (i < last ? '<em aria-hidden="true">\u203A</em>' : '') + '</button>';
+      else h += '<span class="nd ' + (hits[id] ? 'hit' : 'gap') + '"><b>' + esc(KE.nodes[id].name) + '</b><small>' + (hits[id] ? 'You marked this' : 'Between your spots') + '</small></span>';
     });
     h += '</div>';
     var ordered = []; c.nodes.forEach(function (id, i) { if (i >= first && i <= last && hits[id]) ordered.push(id); });
     c.nodes.forEach(function (id, i) { if (i >= first && i <= last && !hits[id]) ordered.push(id); });
-    return h + musclesHtml(ordered.map(function (id) { return { id: id, name: KE.nodes[id].name, tag: hits[id] ? 'You marked this' : '' }; }), 'Muscles at these points');
+    return h + musclesHtml(ordered.map(function (id) { return { id: id, name: KE.nodes[id].name, tag: hits[id] ? 'You marked this' : '' }; }), 'Muscles at these points') + (c.id === 'kc_tmj_cranial_pelvic' ? videoHtml() : '');
+  }
+  /* pilot: one demo video on the Head-jaw (Cranial\u2013TMJ\u2013Pelvic Axis) card. Loads only when tapped, from the no-cookie YouTube address. */
+  function videoHtml() {
+    return '<div class="vid"><h4>Demo: a simple guided meditation</h4><p class="vid-note">This video is for relaxation and general education only. It is not medical advice and does not diagnose or treat any condition. Stop if anything hurts or feels wrong, and speak to your doctor or clinician about your own situation.</p><div class="vid-box"><iframe src="https://www.youtube-nocookie.com/embed/cXcmyOEZzvE?rel=0" title="Demo: a simple guided meditation" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="vid-note small">This video is hosted by YouTube.</p></div>';
   }
   /* ---------- muscle names (tap one to see where it is felt on the body map) ---------- */
   var MUSCLE_VIEW = { front: 'front', back: 'back', hand_palm: 'hands', hand_back: 'hands', foot_top: 'feet', foot_sole: 'feet' };
@@ -5289,7 +5341,7 @@ window.RecChainMap =
     h += '<defs>' + hatchDefs({ Pain: 'var(--t-pain)', Tension: 'var(--t-tension)', Other: 'var(--t-other)' }, '#fff').replace(/id="hatch-/g, 'id="' + hp).replace(/fill="(var\(--t-[a-z]+\))"/g, 'style="fill:$1"') + '<clipPath id="' + cid + '">' + shapes.filter(function (s) { return s.clip; }).map(function (s) { return '<path d="' + s.fill + '"/>'; }).join('') + '</clipPath></defs>';
     h += '<g fill="#fff">' + shapes.map(function (s) { return '<path d="' + s.fill + '"/>'; }).join('') + '</g>';
     h += '<g clip-path="url(#' + cid + ')" stroke-linejoin="round">' + v.regions.map(function (r) {
-      var f = fillFor(state.sel[r.id]); f = f ? f.replace('url(#hatch-', 'url(#' + hp) : '';
+      var f = fillFor(state.sel[r.id]); f = f ? f.replace('url(#hatch-', 'url(#' + hp) : (state.sel[r.id] ? '#8FB5B3' : '');   /* a marked area with no type chosen yet still shows */
       return f ? '<path d="' + r.d + '" style="fill:' + f + '" fill-opacity=".85" stroke="#222" stroke-width=".9"/>' : '<path d="' + r.d + '" fill="none" stroke="#E4E4E4" stroke-width=".5"/>';
     }).join('') + '</g>';
     h += '<g fill="none" stroke="#222" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + shapes.map(function (s) { return '<path d="' + s.line + '"/>'; }).join('') + '</g>';
@@ -5348,6 +5400,12 @@ window.RecChainMap =
     var vn = $('#miView'); if (!vn) { vn = document.createElement('p'); vn.id = 'miView'; vn.style.cssText = 'margin:8px 0 0;font-size:13px;color:#555'; $('#miFig').parentNode.insertBefore(vn, $('#miFig').nextSibling); } vn.textContent = lineNote(view, c.line);
     var tabs = $('#miTabs'); if (tabs) Array.prototype.forEach.call(tabs.querySelectorAll('.mi-tab'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === view ? 'true' : 'false'); });
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.vid-play'); if (!b) return;
+    var box = b.parentNode, f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + b.getAttribute('data-vid') + '?autoplay=1&rel=0'; f.title = 'Demo: a simple guided meditation'; f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.innerHTML = ''; box.appendChild(f);
+  });
   function openLine(li, i, opener) {
     var an = lastAn, L = an && an.lines && an.lines[li]; if (!L) return;
     var it = L.items[i], emph = it ? it.nodes : [], views = lineViews(L.nodes); if (!views.length) { toast('No map available for this line.'); return; }
@@ -5441,7 +5499,7 @@ window.RecChainMap =
         }
         prev = q.p;
       });
-      arcs += '<path class="cn-l t-' + tkey(o.x.chain.category) + (on ? ' on' : (dimOthers ? ' dim' : '')) + '" d="' + d + '"/>';
+      arcs += '<path class="cn-l t-' + tkey(o.x.chain.category) + (on ? ' on' : '') + '" d="' + d + '"/>';
       o.pts.forEach(function (q) {
         var hit = sel[q.n];
         if (hit) dots += '<circle class="cn-n hit" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5.5"' + (hit.type ? ' style="fill:' + TYPE_FILL[hit.type] + '"' : '') + '/>';
@@ -5486,7 +5544,7 @@ window.RecChainMap =
     bestOrder.forEach(function (it) {
       var o = it.o, lines = it.lines, y = it.y, hh = it.hh;
       var on = isOn(o.x.chain.id), lx = 340, bw = 160, bh = lines.length * lh + 6;
-      labels += '<g class="cn-tap t-' + tkey(o.x.chain.category) + '' + (on ? ' on' : '') + (isMobile() && isPicked(o.x.chain.id) ? ' sel' : '') + (!on && dimOthers ? ' dim' : '') + '" data-chain="' + o.x.chain.id + '"><rect class="cn-bg" x="' + (lx - 5) + '" y="' + (y - fs).toFixed(1) + '" width="' + (bw - 6).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="8"/><path class="cn-lead" d="M' + o.anchor.x.toFixed(1) + ',' + o.anchor.y.toFixed(1) + ' L' + (lx + 4).toFixed(1) + ',' + (y - fs * 0.3).toFixed(1) + '"/><text class="cn-lab' + '' + (on ? ' on' : '') + '" style="font-size:' + fs.toFixed(1) + 'px" x="' + (lx + 5) + '" y="' + y.toFixed(1) + '">' +
+      labels += '<g class="cn-tap t-' + tkey(o.x.chain.category) + '' + (on ? ' on' : '') + (isMobile() && isPicked(o.x.chain.id) ? ' sel' : '') + '' + '" data-chain="' + o.x.chain.id + '"><rect class="cn-bg" x="' + (lx - 5) + '" y="' + (y - fs).toFixed(1) + '" width="' + (bw - 6).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="8"/><path class="cn-lead" d="M' + o.anchor.x.toFixed(1) + ',' + o.anchor.y.toFixed(1) + ' L' + (lx + 4).toFixed(1) + ',' + (y - fs * 0.3).toFixed(1) + '"/><text class="cn-lab' + '' + (on ? ' on' : '') + '" style="font-size:' + fs.toFixed(1) + 'px" x="' + (lx + 5) + '" y="' + y.toFixed(1) + '">' +
         lines.map(function (t, i) { return '<tspan' + (i === 0 ? ' class="cn-ty"' : '') + ' x="' + (i === 0 ? (lx + 5 + fs * 0.95).toFixed(1) : (lx + 5)) + '" dy="' + (i ? lh.toFixed(1) : 0) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>' +
         '<circle class="cn-dot" cx="' + (lx + 5 + fs * 0.34).toFixed(1) + '" cy="' + (y - fs * 0.3).toFixed(1) + '" r="' + (fs * 0.4).toFixed(1) + '"/>' +
         ('<path class="cn-chev" d="M' + (lx - 4 + bw - 6 - fs * 0.8).toFixed(1) + ',' + (y - fs + bh / 2 - fs * 0.32).toFixed(1) + ' l' + (fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + ' l' + (-fs * 0.3).toFixed(1) + ',' + (fs * 0.32).toFixed(1) + '"/>') + '</g>';
@@ -5543,13 +5601,13 @@ window.RecChainMap =
     if (!state.drawer) { box.innerHTML = ''; return; }
     var x = patternFor(state.focus), c = x.chain, h = '';
     var dk = tkey(c.category);
-    h += '<div class="dr-head"><div><div class="dr-ty"><span class="ty-chip t-' + dk + '">' + TYPES[dk].n + '</span><button type="button" class="ty-q" data-ty="' + dk + '" aria-label="What is a ' + TYPES[dk].n + '?">?</button></div><h2>' + esc(chainName(c)) + '</h2><p class="meta">' + x.hits.length + ' of ' + c.nodes.length + ' points marked</p></div><button class="icon" data-act="close" aria-label="Close">\u00D7</button></div>';
+    h += '<div class="dr-head"><div><div class="dr-ty"><span class="ty-chip t-' + dk + '">' + TYPES[dk].n + '</span><button type="button" class="ty-q" data-ty="' + dk + '" aria-label="What is a ' + TYPES[dk].n + '?">?</button><span class="dr-n">' + x.hits.length + ' of ' + c.nodes.length + ' points</span></div><h2>' + esc(chainName(c)) + '</h2></div><button class="icon" data-act="close" aria-label="Close">\u00D7</button></div>';
     if (ids.length > 1) {
       h += '<div class="dr-tabs" role="tablist">';
       ids.forEach(function (id) { var y = patternFor(id); h += '<button type="button" role="tab" data-chain="' + id + '" data-act="focus" aria-selected="' + (id === state.focus) + '">' + esc(chainName(y.chain)) + '</button>'; });
       h += '</div>';
     }
-    h += chainBodyHtml(x);
+    h += chainBodyHtml(x, true);
     box.innerHTML = h;
   }
   function syncPaths() { renderDrawer(); }
@@ -5945,6 +6003,8 @@ window.RecChainMap =
     var act = b.getAttribute('data-act');
     if (act === 'close') { state.drawer = false; syncPaths(); }
     else if (act === 'focus') { state.focus = b.getAttribute('data-chain'); syncPaths(); }
+    else if (act === 'musc') { var dm = $('#drawer .mus'); if (dm) { dm.open = true; dm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+    else if (b.classList.contains('ty-q')) openTypePop(b.getAttribute('data-ty'), b);
     else if (act === 'drop') dropChain(b.getAttribute('data-chain'));
   });
   $('#zIn').addEventListener('click', function () { setZoom(1); });
