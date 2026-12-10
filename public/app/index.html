@@ -4,7 +4,7 @@
 <title>Body Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=DM+Sans:wght@400;500;600&family=Manrope:wght@500;600&display=swap">
 <style>
 /* Layout: illustration stage on the left, selection editor and summary in a side panel (bottom sheet on phones). */
 :root{
@@ -161,6 +161,28 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .nd.hit{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--ink)}
 .nd.gap{border-style:dashed;color:var(--ink)}
 .item-actions button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dr-top{display:flex;gap:16px;align-items:flex-start;margin:0 0 22px}
+.dr-thumb{flex:0 0 60px;margin:0;text-align:center}
+.dr-thumb svg{display:block;width:60px;height:auto;border-radius:10px;background:#F1F5F4;border:1px solid var(--line-soft)}
+.dr-thumb figcaption{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.dr-txt{min-width:0;flex:1}
+.pol{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 14px}
+.pol h3{margin:0;font-size:17px}
+.pol-key{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2)}
+.pol-key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:6px}
+.pol-key i:first-child{margin-left:0}
+.pol-key .k1{background:#2F7B80}.pol-key .k2{border:1.5px solid #8A949C;background:#fff}
+.cnodes2{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;padding:0 0 16px}
+.nd2{display:flex;max-width:100%;align-items:center;gap:6px;min-width:0;min-height:48px;padding:4px 8px 4px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;line-height:1.25;text-align:left;cursor:pointer}
+.nd2 .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;border:1.5px solid #8A949C;background:#fff}
+.nd2 span{flex:1;min-width:0}
+.nd2 em{flex:0 0 auto;font-style:normal;color:var(--ink-2);font-size:17px;line-height:1;margin-left:1px}
+.nd2.hit{background:#DDF0EE;border-color:#7FBBB6}
+.nd2.hit .dot{background:#2F7B80;border-color:#2F7B80}
+.dr-top .cd{margin:0 0 12px}.dr-top .cmech{margin:0}
+.chain-card .cnodes2{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.chain-card .nd2:hover{border-color:#2F7B80}
+.chain-card .mus{margin:10px 12px 12px}.chain-card.on .chain-pick small,.chain-card.on .chain-pick .cm{display:none}.chain-card.on .chain-pick{padding:2px 12px 12px}.chain-card.on .chain-pick strong{font-size:21px;line-height:1.25;font-weight:600}.chain-card.on .ty-row{display:none}.chain-card .card-ty{display:flex;align-items:center;gap:10px;margin:0;padding:14px 12px 4px}.chain-card .vid{margin:18px 12px 12px}.chain-card .card-ty .ty-chip{font-size:15px;padding:6px 14px}.chain-card .dr-n{font-size:16px}.chain-card .dr-top,.chain-card .pol,.chain-card .cnodes2{margin-left:12px;margin-right:12px}.chain-card .dr-top{margin-top:16px}.chain-card .dr-thumb{flex-basis:72px}.chain-card .dr-thumb svg{width:72px}.chain-card .dr-thumb figcaption{white-space:nowrap}.chain-card .dr-top .cd,.chain-card .dr-top .cmech{padding-left:0;padding-right:0}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   /* phone: title row stays compact so the map sits at the top; the intro line moves under the map */
@@ -171,6 +193,7 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
   .btn{min-height:36px;padding:6px 12px}
   /* the map: centred, pinch handled by the page script, so the browser must not zoom the page over it */
   .viewport{touch-action:pan-x pan-y;margin:0 auto}
+  body.drawer-open .viewport{touch-action:none!important;overflow:hidden!important}body.drawer-open #svg{touch-action:none!important}
   #svg{touch-action:pan-x pan-y}
   .stage-col{gap:10px}
   /* below the map, in scroll order: pattern analysis, area cards, export */
@@ -195,6 +218,8 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
   .dr-tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);border-radius:999px;font:inherit;font-size:12.5px;min-height:34px;padding:4px 12px;white-space:nowrap}
   .dr-tabs button[aria-selected="true"]{border-color:#D22B3C;background:#FCE9EC;color:#8F1626;font-weight:600}
   .drawer-open .wrap{padding-bottom:64vh}
+  body.drawer-open{overflow:hidden;overscroll-behavior:none}
+  .drawer{overscroll-behavior:contain}
   .drawer-open #toast{bottom:calc(64vh + 12px)}
   .drawer .cd,.drawer .cmech{padding:0}
 
@@ -214,6 +239,7 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
   .drawer .mus summary{font-size:17px;min-height:48px}
   .drawer .mus-grp h4{font-size:15.5px}
   .drawer .mus-chip{font-size:16px;min-height:44px;padding:7px 14px}
+  .chain-card .cnodes2{grid-template-columns:1fr 1fr}
   .nd2.flash,.mus-grp.flash{outline:3px solid #2F7B80;outline-offset:3px;border-radius:12px}
   .dr-n{font-size:14px;color:var(--ink-2)}
   .dr-top{display:flex;gap:16px;align-items:flex-start;margin:0 0 22px}
@@ -503,10 +529,10 @@ body.recs-open .lock-bar{display:none}
 .dash-card .dash-btns{display:flex;gap:8px;flex-wrap:wrap}
 .dash-rn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dash-rn input{flex:1 1 200px;min-height:42px;border:1px solid var(--accent);border-radius:10px;padding:8px 12px;font:500 17px var(--font-body);color:var(--ink)}
-.dash{max-width:960px}
+.dash{max-width:1200px;--font-head:'Manrope','DM Sans',system-ui,sans-serif;--font-body:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-family:var(--font-body)}.dash .btn,.dash input{font-family:var(--font-body)}
 .dash-list{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
 .dash-card.tile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;position:relative;overflow:hidden;aspect-ratio:1/1.08}
-.tile-open{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:12px 14px 14px;gap:2px}
+.tile-open{all:unset;box-sizing:border-box;min-width:0;max-width:100%;width:100%;cursor:pointer;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:12px 14px 14px;gap:2px}
 .tile-open:focus-visible,.tile-ren:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .tile-img{display:block;flex:1 1 0;min-height:90px;background:#fff;border:1px solid var(--line-soft,var(--line));border-radius:10px;padding:6px;margin-bottom:8px;overflow:hidden}
 .tile-img svg{display:block;width:100%;height:100%}
@@ -5229,8 +5255,9 @@ window.RecChainMap =
     if (!best) return '';
     var ps = c.nodes.map(function (id) { return pt(id, best); }).filter(Boolean), v = G.views[best];
     var x0 = Math.min.apply(null, ps.map(function (q) { return q.x; })), x1 = Math.max.apply(null, ps.map(function (q) { return q.x; })), y0 = Math.min.apply(null, ps.map(function (q) { return q.y; })), y1 = Math.max.apply(null, ps.map(function (q) { return q.y; }));
-    var w = Math.max(x1 - x0 + 120, 200), hh = Math.max(y1 - y0 + 120, w * 1.25), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    if (hh > v.h) { hh = v.h; } if (w > v.w) { w = v.w; }
+    var AR = 2.15;   /* every picture has the same shape: tall and narrow, like the Head-jaw one */
+    var w = Math.max(x1 - x0 + 120, (y1 - y0 + 120) / AR, 200), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = w * AR;
+    if (hh > v.h) { hh = v.h; w = hh / AR; } if (w > v.w) { w = v.w; hh = w * AR; }
     var vx = Math.min(Math.max(cx - w / 2, 0), v.w - w), vy = Math.min(Math.max(cy - hh / 2, 0), v.h - hh);
     var svg = lineShotSvg(best, { nodes: c.nodes, marked: x.hits }, false).replace(/viewBox="[^"]*"/, 'viewBox="' + vx.toFixed(0) + ' ' + vy.toFixed(0) + ' ' + w.toFixed(0) + ' ' + hh.toFixed(0) + '"').replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"');
     return '<figure class="dr-thumb">' + svg + '<figcaption>' + esc(VIEW_NAMES[best]) + '</figcaption></figure>';
@@ -5252,11 +5279,21 @@ window.RecChainMap =
     h += '</div>';
     var ordered = []; c.nodes.forEach(function (id, i) { if (i >= first && i <= last && hits[id]) ordered.push(id); });
     c.nodes.forEach(function (id, i) { if (i >= first && i <= last && !hits[id]) ordered.push(id); });
-    return h + musclesHtml(ordered.map(function (id) { return { id: id, name: KE.nodes[id].name, tag: hits[id] ? 'You marked this' : '' }; }), 'Muscles at these points') + (c.id === 'kc_tmj_cranial_pelvic' ? videoHtml() : '');
+    return h + musclesHtml(ordered.map(function (id) { return { id: id, name: KE.nodes[id].name, tag: hits[id] ? 'You marked this' : '' }; }), 'Muscles at these points') + videoHtml(c);
   }
   /* pilot: one demo video on the Head-jaw (Cranial\u2013TMJ\u2013Pelvic Axis) card. Loads only when tapped, from the no-cookie YouTube address. */
-  function videoHtml() {
-    return '<div class="vid"><h4>Demo: a simple guided meditation</h4><p class="vid-note">This video is for relaxation and general education only. It is not medical advice and does not diagnose or treat any condition. Stop if anything hurts or feels wrong, and speak to your doctor or clinician about your own situation.</p><div class="vid-box"><iframe src="https://www.youtube-nocookie.com/embed/cXcmyOEZzvE?rel=0" title="Demo: a simple guided meditation" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="vid-note small">This video is hosted by YouTube.</p></div>';
+  var VIDEOS = [
+    { id: 'cXcmyOEZzvE', h: 'Try this at home: a simple guided meditation', t: 'a simple guided meditation', m: function (c) { return c.id === 'kc_tmj_cranial_pelvic'; } },
+    { id: 'Jj-IxVBLaaU', h: 'Try this at home', t: 'Upper crossed pattern', m: function (c) { return c.id === 'kc_upper_crossed'; } },
+    { id: 'v7U3uIEczxE', h: 'Try this at home', t: 'Spiral Line', m: function (c) { return /Spiral Line/.test(c.family || ''); } },
+    { id: 'JptRRvpL4ss', h: 'Try this at home', t: 'Lateral Line', m: function (c) { return /Lateral Line/.test(c.family || ''); } },
+    { id: 'yZ1rrVF22WY', h: 'Try this at home', t: 'Deep Front Line', m: function (c) { return /Deep Front Line/.test(c.family || '') && !/Arm/.test(c.family || ''); } },
+    { id: 'EHaIAtLeEu4', h: 'Try this at home', t: 'Superficial Back Line', m: function (c) { return /Superficial Back Line/.test(c.family || '') && !/Arm/.test(c.family || ''); } }
+  ];
+  function videoFor(c) { for (var i = 0; i < VIDEOS.length; i++) if (VIDEOS[i].m(c)) return VIDEOS[i]; return null; }
+  function videoHtml(c) {
+    var v = videoFor(c); if (!v) return '';
+    return '<div class="vid"><h4>' + esc(v.h) + '</h4><p class="vid-note">This video is for relaxation and general education only. It is not medical advice and does not diagnose or treat any condition. Stop if anything hurts or feels wrong, and speak to your doctor or clinician about your own situation.</p><div class="vid-box"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?rel=0" title="' + esc(v.t) + '" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="vid-note small">This video is hosted by YouTube.</p></div>';
   }
   /* ---------- muscle names (tap one to see where it is felt on the body map) ---------- */
   var MUSCLE_VIEW = { front: 'front', back: 'back', hand_palm: 'hands', hand_back: 'hands', foot_top: 'feet', foot_sole: 'feet' };
@@ -5481,6 +5518,18 @@ window.RecChainMap =
     pop.querySelector('h3').textContent = t.n; var al = pop.querySelector('.also'); al.textContent = t.also; al.hidden = !t.also;
     pop.querySelector('.def').textContent = t.d; pop.hidden = false; pop.querySelector('.cl').focus();
   }
+
+  /* drawer open: the page behind stays put, and a swipe down on the drawer closes it */
+  (function () {
+    var dr = document.getElementById('drawer'); if (!dr) return;
+    var y0 = null, top0 = 0;
+    document.addEventListener('touchmove', function (e) { if (document.body.classList.contains('drawer-open') && !dr.contains(e.target)) e.preventDefault(); }, { passive: false });
+    dr.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; top0 = dr.scrollTop; }, { passive: true });
+    dr.addEventListener('touchend', function (e) {
+      if (y0 === null) return; var dy = (e.changedTouches[0].clientY - y0); y0 = null;
+      if (dy > 70 && top0 <= 0 && dr.scrollTop <= 0) { state.drawer = false; syncPaths(); }
+    }, { passive: true });
+  })();
   function tkey(cat) { return cat === 'Functional Sling' ? 'sling' : cat === 'Closed Kinetic Chain' ? 'closed' : cat === 'Postural Kinetic Pattern' ? 'post' : cat === 'Craniocervical Kinetic Chain' ? 'head' : 'myo'; }
   function renderTypeCounter() { var el = document.getElementById('typeCounter'); if (el) el.parentNode.removeChild(el); }
   function overlayHtml(list) {
@@ -5580,8 +5629,8 @@ window.RecChainMap =
       var shown = state.showAll ? l : l.slice(0, CHAIN_LIMIT);
       shown.forEach(function (x) {
         var c = x.chain, on = isOnPicked(c.id), pk = isMobile() && isPicked(c.id);
-        h += '<li class="chain-card t-' + tkey(c.category) + (tp.indexOf(c.id) > -1 ? ' hl' : '') + (on ? ' on' : '') + (pk ? ' picked' : '') + '" data-chain="' + c.id + '"><button type="button" class="chain-pick" aria-pressed="' + on + '"><span class="ct"><strong>' + esc(chainName(c)) + '</strong><small>' + (tp.indexOf(c.id) === 0 ? 'Main pattern \u00B7 ' : tp.indexOf(c.id) === 1 ? 'Also involved \u00B7 ' : '') + '<span class="ty-txt t-' + tkey(c.category) + '">' + TYPES[tkey(c.category)].n + '</span></small></span><span class="cm">' + (pk ? '<em class="tag-sel">Selected</em>' : '') + x.hits.length + ' of ' + c.nodes.length + ' points</span></button>';
-        if (on) h += chainBodyHtml(x);
+        h += '<li class="chain-card t-' + tkey(c.category) + (tp.indexOf(c.id) > -1 ? ' hl' : '') + (on ? ' on' : '') + (pk ? ' picked' : '') + '" data-chain="' + c.id + '">' + (on ? '<div class="dr-ty card-ty"><span class="ty-chip t-' + tkey(c.category) + '">' + TYPES[tkey(c.category)].n + '</span><button type="button" class="ty-q" data-ty="' + tkey(c.category) + '" aria-label="What is a ' + TYPES[tkey(c.category)].n + '?">?</button><span class="dr-n">' + x.hits.length + ' of ' + c.nodes.length + ' points</span></div>' : '') + '<button type="button" class="chain-pick" aria-pressed="' + on + '"><span class="ct"><strong>' + esc(chainName(c)) + '</strong><small>' + (tp.indexOf(c.id) === 0 ? 'Main pattern \u00B7 ' : tp.indexOf(c.id) === 1 ? 'Also involved \u00B7 ' : '') + '<span class="ty-txt t-' + tkey(c.category) + '">' + TYPES[tkey(c.category)].n + '</span></small></span><span class="cm">' + (pk ? '<em class="tag-sel">Selected</em>' : '') + x.hits.length + ' of ' + c.nodes.length + ' points</span></button>';
+        if (on) h += chainBodyHtml(x, true);
         h += '</li>';
       });
       h += '</ol>';
@@ -5842,6 +5891,7 @@ window.RecChainMap =
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { document.documentElement.classList.toggle('page-zoomed', pageZoomed()); });
   function touchDist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy) || 1; }
   function pinchStart(e) {
+    if (document.body.classList.contains('drawer-open')) return;
     if (pageZoomed()) return;
     if (e.touches.length !== 2) return;
     var r = viewport.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
@@ -5987,6 +6037,7 @@ window.RecChainMap =
   $('#tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setView(b.getAttribute('data-view')); });
   $('#panePattern').addEventListener('click', function (e) {
     var tq = e.target.closest('.ty-q'); if (tq) { openTypePop(tq.getAttribute('data-ty'), tq); return; }
+    var nb = e.target.closest('.nd2[data-act="musc"]'); if (nb) { var cl = nb.closest('li[data-chain]'), dm = cl && cl.querySelector('.mus'); if (dm) { dm.open = true; dm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return; }
     if (e.target.id === 'btnMoreChains') { state.showAll = !state.showAll; renderPatternPanel(); return; }
     var b = e.target.closest('.chain-pick'), li = e.target.closest('li[data-chain]');
     if (b && li) {
