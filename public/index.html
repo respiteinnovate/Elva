@@ -92,6 +92,7 @@
     .hero-note-link:hover { color: #1f7a74; }
     .hero-note { align-self: flex-start; margin: 0; color: var(--ink-soft); font-size: 11px; line-height: 1.4; text-align: left; }
     .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 99px; padding: 15px 23px; font-size: 14px; font-weight: 600; transition: .2s ease; }
+    .btn:focus-visible { border-radius: 99px; outline: 3px solid #0B4F46; outline-offset: 3px; }
     .btn-primary { color: #fff; background: #1f7a74; box-shadow: 0 8px 22px rgba(31,122,116,.28); }
     .btn-primary:hover { background: #186560; transform: translateY(-1px); }
     .btn-quiet { color: var(--ink-soft); padding-left: 5px; padding-top: 15px; padding-bottom: 15px; }
@@ -303,7 +304,7 @@
         <div class="actions">
           <div class="primary-action">
             <a class="btn btn-primary" href="/app/">Start your body map <span class="arrow" aria-hidden="true">↗</span></a>
-            <p class="hero-note">Takes 5 to 10 minutes · Educational, not a diagnosis<br><a class="hero-note-link" href="#pricing">$29 Lifetime Access (unlimited maps &amp; all future updates)</a></p>
+            <p class="hero-note">Try for free · Takes 5 to 10 minutes · Educational, not a diagnosis<br><a class="hero-note-link" href="#pricing">$29 Lifetime Access (unlimited maps &amp; all future updates)</a></p>
           </div>
         </div>
       </div>
@@ -516,6 +517,7 @@ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlenco
   <script>
 (function(){if(!window.fetch)return;
 function wire(id,api,errId){var b=document.getElementById(id);if(!b)return null;
+window.addEventListener('pageshow',function(){b.removeAttribute('aria-busy');b.style.opacity='';});
 function say(t){var e=document.getElementById(errId);if(!e){e=document.createElement('p');e.id=errId;e.setAttribute('role','alert');e.style.cssText='color:#a12a2a;font-size:14px;margin:12px 0 0;text-align:center';b.parentNode.appendChild(e);}e.textContent=t;}
 b.addEventListener('click',function(ev){ev.preventDefault();if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','1');b.style.opacity='.6';say('');
 fetch(api,{method:'POST',headers:{'X-Elva':'1'}}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.url)throw new Error(j.error||'');location.href=j.url;});})
