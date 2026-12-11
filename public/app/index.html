@@ -287,7 +287,6 @@ select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10
 .cn-n.gap.t-sling,.cn-n.gap.t-closed,.cn-n.gap.t-post,.cn-n.gap.t-head{stroke:var(--tc)}
 .cn .cn-n.gap.on{fill:var(--tc);stroke:#fff;stroke-width:1.6px}
 .cn .cn-halo{fill:var(--tc);opacity:.5}
-.cn .cn-ring{fill:none;stroke:var(--tc);stroke-width:2.6px}
 .cn .cn-tap .cn-lead{stroke:var(--tc);stroke-dasharray:none;opacity:.5;stroke-width:.8px}
 .cn .cn-tap.on .cn-lead,.cn .cn-tap.sel .cn-lead{stroke-width:2px;opacity:1}
 .cn-tap .cn-bg{fill:transparent;stroke:none}
@@ -2582,28 +2581,6 @@ if (false) {
       else { x += (part === 'medial_arch' ? 1 : -1) * inw * 0.2 * b.w; y = b.y0 + 0.55 * b.h; }
       pos[id] = { fig: fig, x: x, y: y };
     });
-    /* the body section each body point sits in: regions with several points on one line are split finer
-       (arm: shoulder, upper arm, lower arm, hand; leg: thigh, knee, lower leg; the head stays one section) */
-    var nodeRegion = (function () {
-      var cnt = {}, best = {};
-      Object.keys(G.views).forEach(function (v) {
-        G.views[v].regions.forEach(function (r) {
-          var n = resolve(r); if (!n || !r.group) return;
-          var c = cnt[n] || (cnt[n] = {}); c[r.group] = (c[r.group] || 0) + 1;
-          if (!best[n] || c[r.group] > c[best[n]]) best[n] = r.group;
-        });
-      });
-      var out = {};
-      Object.keys(best).forEach(function (n) {
-        var g = best[n], nm = (D.nodes[n] && D.nodes[n].name) || '', sec = g;
-        if (g === 'Shoulders' || /shoulder|deltoid/i.test(nm) && g === 'Arms') sec = 'shoulder';
-        else if (g === 'Arms') sec = /forearm|wrist|carpal|elbow/i.test(nm) ? 'lower arm' : 'upper arm';
-        else if (g === 'Hands') sec = 'hand';
-        else if (g === 'Legs') sec = /thigh|hamstring|quad|it band|adductor|groin/i.test(nm) ? 'thigh' : /knee|popliteal/i.test(nm) ? 'knee' : 'lower leg';
-        out[n] = sec;
-      });
-      return out;
-    })();
     /* one entry per backend body point; the strongest type wins, constant beats transient */
     function collapse(entries) {
       var out = {};
@@ -2628,34 +2605,9 @@ if (false) {
       sync(sel);
       var ev = backend.evaluateKineticChains(), out = [];
       (ev.activeChains || []).forEach(function (c) {
-        if (c.matchCount < (c.nodes.length <= 5 ? 2 : 3)) return;   /* short lines (4 to 5 points) need 2 of your points; lines of 6 or more points need 3 */
+        if (c.matchCount < 3) return;   /* one rule for every line: it appears once 3 of your marked spots sit on it */
         var idx = [], gaps = [];
         c.nodes.forEach(function (n, i) { if (sel[n]) idx.push(i); });
-        /* spread rules, one per kind of line (from the reviewed rules sheet):
-           Functional slings: a point in each half of the line, not next to each other, from at least 2 body sections.
-           Long full-body lines (10 or more points): 3 body sections, and at least one point outside the lower limb (so a cluster on the leg and foot alone never shows).
-           Arm lines and short lines: at least 2 body sections.
-           Lower Extremity Load Chain: 2 sections, at least one in the leg, foot or hip.
-           Upper / Lower Crossed patterns: points on both the front and the back side of the pattern (head-only never counts).
-           Cranial-TMJ-Pelvic Axis: at least one head point AND at least one neck or pelvis point. */
-        var nid = c.nodes.length, secs = {};
-        idx.forEach(function (i) { secs[nodeRegion[c.nodes[i]] || c.nodes[i]] = 1; });
-        var nsec = Object.keys(secs).length, last = idx[idx.length - 1];
-        var inHalf = idx[0] < nid / 2 && last >= nid / 2;
-        var LEG = { 'Feet': 1, 'thigh': 1, 'knee': 1, 'lower leg': 1 }, LEGHIP = { 'Feet': 1, 'thigh': 1, 'knee': 1, 'lower leg': 1, 'Hips & pelvis': 1, 'Glutes': 1 };
-        var anyId = function (re) { return idx.some(function (i) { return re.test(c.nodes[i]); }); };
-        var anyIn = function (set, neg) { return idx.some(function (i) { return !!set[nodeRegion[c.nodes[i]]] !== !!neg; }); };
-        if (c.category === 'Functional Sling') { if (!inHalf || last - idx[0] + 1 < 3 || nsec < 2) return; }
-        else if (c.category === 'Myofascial Meridian' && nid >= 10) { if (nsec < 3 || !anyIn(LEG, true)) return; }
-        else if (c.category === 'Myofascial Meridian') { if (nsec < 2) return; }
-        else if (c.category === 'Closed Kinetic Chain') { if (nsec < 2 || !anyIn(LEGHIP)) return; }
-        else if (c.id === 'kc_tmj_cranial_pelvic') { if (!anyId(/eye|ear_temple|jaw|occiput/) || !anyId(/throat|c_spine|sacrum|pelvis/)) return; }
-        else if (c.id === 'kc_upper_crossed') {
-          var up = idx.filter(function (i) { return /chest|upper_trap/.test(c.nodes[i]); }), po = idx.filter(function (i) { return /scapula|upper_trap|occiput/.test(c.nodes[i]); });
-          if (nsec < 2 || !up.some(function (u) { return po.some(function (q) { return q !== u; }); })) return;
-        }
-        else if (c.id === 'kc_lower_crossed') { if (nsec < 2 || !anyId(/hip_flexor|lower_abs/) || !anyId(/erectors|glute/)) return; }
-        else if (nsec < 2) return;
         c.nodes.forEach(function (n, i) { if (i > idx[0] && i < idx[idx.length - 1] && !sel[n]) gaps.push(n); });
         out.push({ chain: c, idx: idx, hits: idx.map(function (i) { return c.nodes[i]; }), gaps: gaps, score: c.score, percent: c.matchPercentage });
       });
@@ -5587,19 +5539,20 @@ window.RecChainMap =
     var fs = Math.max(11, Math.min(16, 12 / scale)), lh = fs * 1.1, cpl = Math.max(10, Math.floor(129 / (fs * 0.62)));   /* text width leaves room for the arrow */
     var arcs = '', dots = '', labels = '', lastY = -99;
     list.forEach(function (o, ci) {
-      var on = isOn(o.x.chain.id), d = '', prev = null;
-      /* one unbroken path per line, so the dashes run on smoothly from point to point */
+      var on = isOn(o.x.chain.id), d = '', prev = null, prevN = null, pen = null, cn = o.x.chain.nodes;
+      /* a segment is drawn only between two neighbouring points of the line (next to each other in the chain);
+         where points in between sit on another view or the line loops back, nothing is drawn across the gap */
       o.pts.forEach(function (q) {
-        if (prev) {
+        if (prev && Math.abs(cn.indexOf(q.n) - cn.indexOf(prevN)) === 1) {
           var mx = (prev.x + q.p.x) / 2, my = (prev.y + q.p.y) / 2, dx = q.p.x - prev.x, dy = q.p.y - prev.y, len = Math.sqrt(dx * dx + dy * dy) || 1, bow = len * 0.16 * (ci % 2 ? -1 : 1);
-          d += (d ? '' : 'M' + prev.x.toFixed(1) + ',' + prev.y.toFixed(1) + ' ') + 'Q' + (mx - dy / len * bow).toFixed(1) + ',' + (my + dx / len * bow).toFixed(1) + ' ' + q.p.x.toFixed(1) + ',' + q.p.y.toFixed(1) + ' ';
+          d += (pen === prev ? '' : 'M' + prev.x.toFixed(1) + ',' + prev.y.toFixed(1) + ' ') + 'Q' + (mx - dy / len * bow).toFixed(1) + ',' + (my + dx / len * bow).toFixed(1) + ' ' + q.p.x.toFixed(1) + ',' + q.p.y.toFixed(1) + ' ';
+          pen = q.p;
         }
-        prev = q.p;
+        prev = q.p; prevN = q.n;
       });
       arcs += '<path class="cn-l t-' + tkey(o.x.chain.category) + (on ? ' on' : '') + '" d="' + d + '"/>';
       o.pts.forEach(function (q) {
         var hit = sel[q.n];
-        if (hit && on) dots += '<circle class="cn-halo t-' + tkey(o.x.chain.category) + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="6"/><circle class="cn-ring t-' + tkey(o.x.chain.category) + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="8.6"/>';
         if (hit) dots += '<circle class="cn-n hit" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5.5"' + (hit.type ? ' style="fill:' + TYPE_FILL[hit.type] + '"' : '') + '/>';
         else {
           if (on) dots += '<circle class="cn-halo t-' + tkey(o.x.chain.category) + '" cx="' + q.p.x.toFixed(1) + '" cy="' + q.p.y.toFixed(1) + '" r="5"/>';
@@ -6519,12 +6472,9 @@ window.RecChainMap =
   var A = window.ElvaAccount, paywalled = false, currentMapId = null, lastSig = '', saveTimer = null, loading = false, pwStep = '', pwMode = 'unlock', pwAuth = 'signup', pwOpener = null, pwBusy = false, pwSent = '';
   var GOOGLE_G = '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
   function locked() { return !!(A && A.gated() && !A.isMember() && paywalled); }
-  /* signed out / not unlocked: the first line that appeared stays open to explore; every other line opens the paywall */
+  /* signed out / not unlocked: the line at the top of the list stays open to explore; every other line opens the paywall */
   function shownOrder() { var l = patterns(), tp = topIds(); return tp.filter(function (id) { return !!patternFor(id); }).concat(l.map(function (x) { return x.chain.id; }).filter(function (id) { return tp.indexOf(id) < 0; })); }
-  function chainLocked(cid) {
-    if (!locked()) return false;
-    return cid !== (shownOrder()[0] || null);   /* the line at the top of the list stays open */
-  }
+  function chainLocked(cid) { return locked() && cid !== (shownOrder()[0] || null); }
   function blankSnap() { return { order: [], sel: {}, intake: { q1: '', q2: '', q3: '' } }; }
   function snapshot() { return { order: state.order.slice(), sel: JSON.parse(JSON.stringify(state.sel)), intake: { q1: intake.q1, q2: intake.q2, q3: intake.q3 } }; }
   function loadSnapshot(s) {
