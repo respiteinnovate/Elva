@@ -540,6 +540,10 @@ body.recs-open .lock-bar{display:none}
 .tile-meta{flex:none;font-size:12.5px;color:var(--ink-2);line-height:1.35}
 .tile-ren{position:absolute;top:10px;right:10px;font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer}
 .tile:hover{border-color:var(--accent)}
+.tile-del{position:absolute;top:10px;left:10px;font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.92);color:#9B2C2C;cursor:pointer;z-index:2}
+.tile-del:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile-cf{flex:1;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:12px}.tile-cf .tile-rn-b{flex-direction:column}.tile-cf .btn{width:100%}.tile-cf p{margin:0;font-size:15px;line-height:1.4;font-weight:500}
+.btn.danger{background:#9B2C2C;border-color:#9B2C2C;color:#fff}
 .tile-rn{padding:0 14px 14px;display:grid;gap:8px}
 .tile-rn input{min-height:40px;border:1px solid var(--accent);border-radius:10px;padding:6px 10px;font:500 16px var(--font-body);color:var(--ink);background:#fff;width:100%;box-sizing:border-box}
 .tile-rn-b{display:flex;gap:8px}
@@ -6680,16 +6684,18 @@ window.RecChainMap =
     h += '</g><g fill="none" stroke="#222" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + shapes.map(function (x) { return '<path d="' + x.line + '"/>'; }).join('') + '</g></svg>';
     return h;
   }
-  function dashRender(editId) {
+  function dashRender(editId, confirmId) {
     var l = A.maps(), u = A.user();
     var mem = A.isMember();
     $('#dashNote').innerHTML = mem ? '' : '<div class="dash-note"><div><b>Save your maps</b><p>Maps are saved to your account with Founding Member Access: ' + esc2(A.cfg.price) + ' one-time, unlimited maps.</p></div><button type="button" class="btn primary" id="dashUnlock">Unlock for ' + esc2(A.cfg.price) + '</button></div>';
     $('#dashBack').hidden = !(currentMapId || state.order.length);
     $('#dashList').innerHTML = l.map(function (m, k) {
       var meta = (m.areas || 0) + (m.areas === 1 ? ' area' : ' areas') + ' \u00B7 ' + (m.lines || 0) + (m.lines === 1 ? ' line' : ' lines'), when = 'Updated ' + fmtDate(m.updatedAt);
-      var body = editId === m.id
+      var body = confirmId === m.id
+        ? '<div class="tile-cf" role="alertdialog" aria-label="Delete this map?"><p>Delete \u201C' + esc2(m.name) + '\u201D? This cannot be undone.</p><div class="tile-rn-b"><button type="button" class="btn danger" data-act="confirmDel">Yes, delete</button><button type="button" class="btn" data-act="cancelName">Cancel</button></div></div>'
+        : editId === m.id
         ? '<div class="tile-img">' + thumbSvg(m.data, k) + '</div><div class="tile-rn"><input type="text" maxlength="60" value="' + esc2(m.name) + '" aria-label="Map name" data-rn="' + m.id + '"><div class="tile-rn-b"><button type="button" class="btn primary" data-act="saveName">Save</button><button type="button" class="btn" data-act="cancelName">Cancel</button></div></div>'
-        : '<button type="button" class="tile-open" data-act="open" aria-label="Open ' + esc2(m.name) + '"><span class="tile-img">' + thumbSvg(m.data, k) + '</span><span class="tile-name">' + esc2(m.name) + '</span><span class="tile-meta">' + esc2(meta) + '</span><span class="tile-meta">' + esc2(when) + '</span></button><button type="button" class="tile-ren" data-act="rename" aria-label="Rename ' + esc2(m.name) + '">Rename</button>';
+        : '<button type="button" class="tile-open" data-act="open" aria-label="Open ' + esc2(m.name) + '"><span class="tile-img">' + thumbSvg(m.data, k) + '</span><span class="tile-name">' + esc2(m.name) + '</span><span class="tile-meta">' + esc2(meta) + '</span><span class="tile-meta">' + esc2(when) + '</span></button><button type="button" class="tile-ren" data-act="rename" aria-label="Rename ' + esc2(m.name) + '">Rename</button><button type="button" class="tile-del" data-act="del" aria-label="Delete ' + esc2(m.name) + '">Delete</button>';
       return '<li class="dash-card tile" data-id="' + m.id + '">' + body + '</li>';
     }).join('') + '<li class="dash-card tile tile-new"><button type="button" class="tile-open" data-act="new"><span class="tile-plus" aria-hidden="true">+</span><span class="tile-name">Create new map</span></button></li>';
     if (editId) { var inp = $('#dashList').querySelector('input'); if (inp) { inp.focus(); inp.select(); } }
@@ -6711,13 +6717,19 @@ window.RecChainMap =
       loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; closeDash(); intakeFrom = ''; setIntakeLabels(false); showIntake(); setView('front'); syncAcct();
     });
   }
+  function delMap(id) {
+    A.removeMap(id).then(function () {
+      if (currentMapId === id) { loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; }
+      dashRender();
+    });
+  }
   function saveName(li) {
     var id = li.getAttribute('data-id'), inp = li.querySelector('input'), old = (A.maps().filter(function (x) { return x.id === id; })[0] || {}).name, v = (inp.value || '').trim() || old;
     A.renameMap(id, v).then(function () { dashRender(); });
   }
   $('#dashList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-act]'), li = e.target.closest('li.dash-card'); if (!b || !li) return; var act = b.getAttribute('data-act'), id = li.getAttribute('data-id');
-    if (act === 'new') { newMap(); return; } if (!li) return; if (act === 'open') openMap(id); else if (act === 'rename') dashRender(id); else if (act === 'cancelName') dashRender(); else if (act === 'saveName') saveName(li);
+    if (act === 'new') { newMap(); return; } if (!li) return; if (act === 'open') openMap(id); else if (act === 'rename') dashRender(id); else if (act === 'del') dashRender(null, id); else if (act === 'confirmDel') delMap(id); else if (act === 'cancelName') dashRender(); else if (act === 'saveName') saveName(li);
   });
   $('#dashList').addEventListener('keydown', function (e) {
     var li = e.target.closest('li[data-id]'); if (!li || e.target.tagName !== 'INPUT') return;
