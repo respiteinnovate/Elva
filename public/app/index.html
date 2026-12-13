@@ -5195,6 +5195,17 @@ window.RecChainMap =
   function ids() { return state.order.slice(); }
 
   /* ---------- rendering ---------- */
+  /* which tabs also carry part of one of your lines (so a person knows to look there) */
+  function contViews() {
+    var out = {}; if (!KE || state.order.length < 2) return out;
+    patterns().forEach(function (x) {
+      ['front', 'back', 'left', 'right'].forEach(function (v) {
+        var c = 0; x.chain.nodes.forEach(function (n) { if (pt(n, v)) c++; });
+        if (c >= 2) out[v] = 1;   /* a line is drawn on this tab (it needs two points there) */
+      });
+    });
+    return out;
+  }
   function renderTabs() {
     var h = '';
     G.order.forEach(function (v) {
@@ -5574,6 +5585,11 @@ window.RecChainMap =
         while (moved && guard++ < 80) { moved = false; for (var oi = 0; oi < occ.length; oi++) { if (y - fs < occ[oi][1] + 3 && y - fs + it.hh > occ[oi][0] - 3) { y = occ[oi][1] + 3 + fs; moved = true; } } }
         it.y = y; occ.push([y - fs, y - fs + it.hh]);
       });
+      /* keep every label inside the picture: labels that would run past the bottom are moved up, and the ones above them move up too */
+      var lim = (vb && vb.height ? vb.height : 9999) - 6;
+      order.slice().sort(function (p, q) { return q.y - p.y; }).forEach(function (it) {
+        it.y = Math.min(it.y, lim - it.hh + fs); lim = it.y - fs - 3;
+      });
     }
     function ccw(p1, q1, r1) { return (r1.y - p1.y) * (q1.x - p1.x) - (q1.y - p1.y) * (r1.x - p1.x); }
     function score(order) {
@@ -5824,6 +5840,7 @@ window.RecChainMap =
   function tabDots() {
     var want = {};
     shownLines().forEach(function (x) { unmarkedOn(x).forEach(function (n) { var v = lineViews([n])[0]; if (v) want[v] = 1; }); });
+    var cv = contViews(); Object.keys(cv).forEach(function (v) { want[v] = 1; });   /* and on every tab where one of your lines is drawn */
     Array.prototype.forEach.call($('#tabs').querySelectorAll('button[data-view]'), function (b) {
       var v = b.getAttribute('data-view'), d = b.querySelector('.tdot');
       if (want[v] && !d) b.insertAdjacentHTML('beforeend', '<span class="tdot" title="Spots along a line to check here"></span><span class="sr"> (spots along a line to check)</span>');
