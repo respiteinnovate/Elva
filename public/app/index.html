@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body class="intake-open">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
 <style>html.boot #intakePage{visibility:hidden}</style>
 <script>(function(){try{var h=document.documentElement,q=location.search.indexOf('session_id=')>-1;var st=false;try{st=!!sessionStorage.getItem('elva.start')}catch(e){}if(q||location.hash==='#sign-in'||localStorage.getItem('elva.claim')||localStorage.getItem('elva.paying')||(localStorage.getItem('elva.in')&&!st)){h.classList.add('boot');setTimeout(function(){h.classList.remove('boot');},7000);}}catch(e){}})();</script>
 <title>Body Map</title>
@@ -690,7 +690,7 @@ html:has(body.dash-open){background:#fff}
     </aside>
   </main>
 </div>
-<main class="intake" id="intakePage" aria-label="Intake questions">
+<main class="intake" id="intakePage" aria-label="Intake questions" hidden>
   <h1>Body Map</h1>
   <p class="in-lead">Answer some questions to guide your discovery. Your responses will inform your personalized recommendations.</p>
   <form id="intakeForm" novalidate>
@@ -704,7 +704,7 @@ html:has(body.dash-open){background:#fff}
     <div class="in-q"><label for="inQ3">What past injuries, surgeries, or asymmetries of your body should we be aware of?</label>
       <p class="in-help" id="inH3">Optional — share any relevant injury history, surgeries, or left-to-right or posture asymmetries.</p>
       <textarea id="inQ3" name="q3" aria-describedby="inH3" maxlength="3000"></textarea></div>
-    <div class="in-actions"><button type="submit" class="btn primary" id="inGo">Continue to Body Map</button><button type="button" class="btn" id="inSkip" hidden>Back to recommendations</button></div>
+    <div class="in-actions"><button type="submit" class="btn primary" id="inGo">Continue to recommendations</button><button type="button" class="btn" id="inSkip" hidden>Back to recommendations</button></div>
   </form>
 </main>
 <main class="recs" id="recsPage" hidden aria-label="Recommendations">
@@ -2585,6 +2585,55 @@ if (false) {
       else { x += (part === 'medial_arch' ? 1 : -1) * inw * 0.2 * b.w; y = b.y0 + 0.55 * b.h; }
       pos[id] = { fig: fig, x: x, y: y };
     });
+    /* give every body point a place on the Left / Right figures too, so a line that wraps from front to back can be followed along the side.
+       A point with no cell of its own there is placed at its own height, on the same edge of the body (front edge or back edge) as its neighbours. */
+    ['left', 'right'].forEach(function (v) {
+      ['front', 'back'].forEach(function (fg) {
+        var known = Object.keys(pos).filter(function (n) { return pos[n].fig === fg && sidePos[v][n]; })
+          .map(function (n) { return { y: pos[n].y, sx: sidePos[v][n].x, sy: sidePos[v][n].y }; }).sort(function (p, q) { return p.y - q.y; });
+        if (!known.length) return;
+        Object.keys(pos).forEach(function (n) {
+          if (pos[n].fig !== fg || sidePos[v][n]) return;
+          var m = /^(?:front|back|hand_palm|hand_back|foot_top|foot_sole)_(left|right|center)_/.exec(n);
+          if (!m || (m[1] !== v && m[1] !== 'center')) return;
+          var y = pos[n].y, lo = null, hi = null, i;
+          for (i = 0; i < known.length; i++) { if (known[i].y <= y) lo = known[i]; if (known[i].y >= y && !hi) hi = known[i]; }
+          var sx, sy;
+          if (lo && hi && hi.y > lo.y) { var t = (y - lo.y) / (hi.y - lo.y); sx = lo.sx + t * (hi.sx - lo.sx); sy = lo.sy + t * (hi.sy - lo.sy); }
+          else { var nr = lo || hi; sx = nr.sx; sy = nr.sy + (y - nr.y); }
+          sidePos[v][n] = { x: sx, y: sy };
+        });
+      });
+    });
+    /* a line that crosses from one side of the body to the other (crossed patterns) can have two neighbours that share no single view.
+       For such a pair, the far-side point is also placed on the near-side figure (seen through the body), so the link is always drawn. */
+    (function () {
+      function has(n, v) { var p = pos[n]; if (v === 'left' || v === 'right') return !!sidePos[v][n]; return !!p && (p.fig === v || /^(foot|hand)_/.test(n)); }
+      function place2(n, v) {
+        var p = pos[n]; if (!p || sidePos[v][n]) return;
+        var known = Object.keys(pos).filter(function (k) { return pos[k].fig === p.fig && sidePos[v][k]; })
+          .map(function (k) { return { y: pos[k].y, sx: sidePos[v][k].x, sy: sidePos[v][k].y }; }).sort(function (a, b) { return a.y - b.y; });
+        if (!known.length) return;
+        var y = p.y, lo = null, hi = null, i;
+        for (i = 0; i < known.length; i++) { if (known[i].y <= y) lo = known[i]; if (known[i].y >= y && !hi) hi = known[i]; }
+        var sx, sy;
+        if (lo && hi && hi.y > lo.y) { var t = (y - lo.y) / (hi.y - lo.y); sx = lo.sx + t * (hi.sx - lo.sx); sy = lo.sy + t * (hi.sy - lo.sy); }
+        else { var nr = lo || hi; sx = nr.sx; sy = nr.sy + (y - nr.y); }
+        sidePos[v][n] = { x: sx, y: sy };
+      }
+      D.chains.forEach(function (c) {
+        for (var i = 0; i + 1 < c.nodes.length; i++) {
+          var a = c.nodes[i], b = c.nodes[i + 1];
+          if (!pos[a] || !pos[b]) continue;
+          var views = ['front', 'back', 'left', 'right'], ok = views.some(function (v) { return has(a, v) && has(b, v); });
+          if (ok) continue;
+          ['left', 'right'].some(function (v) {
+            if (has(a, v) || has(b, v)) { place2(a, v); place2(b, v); return has(a, v) && has(b, v); }
+            return false;
+          });
+        }
+      });
+    })();
     /* one entry per backend body point; the strongest type wins, constant beats transient */
     function collapse(entries) {
       var out = {};
@@ -4891,7 +4940,7 @@ window.RecChainMap =
      Q2 (what helped) and Q3 / history refine it. Wording is interpretive (nothing is quoted back) and every
      link is hedged. It reads the engine and builder output; it changes neither. */
   var QUAL = { sharp: 'sharp or worsening symptoms', dizzy: 'dizziness or light-headedness', numb: 'numbness or tingling', vision: 'a vision change', pain: 'pain or aching', tight: 'tightness or tension', weak: 'weakness or unsteadiness' };
-  var CATEGORY = { 'Myofascial Meridian': 'a myofascial line, a line of connected muscle and fascia', 'Functional Sling': 'a cross-body sling that passes force between the two sides', 'Closed Kinetic Chain': 'a weight-bearing chain from the foot upward', 'Postural Kinetic Pattern': 'a postural pattern', 'Craniocervical Kinetic Chain': 'a head, jaw and neck chain' };
+  var CATEGORY = { 'Myofascial Meridian': 'a myofascial line, a line of connected muscle and fascia', 'Functional Sling': 'a cross-body sling that passes force between the two sides', 'Closed Kinetic Chain': 'a weight-bearing chain from the foot upward', 'Postural Kinetic Pattern': 'a postural pattern', 'Craniocervical Kinetic Chain': 'a head, jaw and neck axis' };
   var TRIGGERS = [
     [/\b(sitting|sit|desk|computer|screens?|typing|driving|office)\b/i, 'sitting or desk work'],
     [/\b(standing|on my feet)\b/i, 'standing'],
@@ -5235,7 +5284,9 @@ window.RecChainMap =
   }
   function pt(n, view) {
     if (view === 'left' || view === 'right') return KE.sidePos[view][n] || null;
-    var p = KE.pos[n]; return p && p.fig === view ? p : null;
+    var p = KE.pos[n];
+    if (p && p.fig !== view && (view === 'front' || view === 'back') && /^(foot|hand)_/.test(n)) return { fig: view, x: 360 - p.x, y: p.y };   /* a foot or hand spot is shown on both the front and the back, so its line can always be followed */
+    return p && p.fig === view ? p : null;
   }
   var MARGIN = 138, OVL_MAX = 6;
   function chainName(c) { return c.family + ' \u00B7 ' + (c.side ? c.side.charAt(0).toUpperCase() + c.side.slice(1) : ''); }
@@ -5515,7 +5566,7 @@ window.RecChainMap =
     sling: { n: 'Functional sling', s: 'Sling', also: '', d: 'A cross-body link of muscles working together. One side of the body may be loading the other side when you walk, throw or twist.' },
     closed: { n: 'Movement chain', s: 'Movement chain', also: 'Also called a closed kinetic chain', d: 'A series of joints and muscles that move together when your foot is fixed on the ground, such as when you stand, squat or walk. It may show how load travels up from your feet.' },
     post: { n: 'Postural pattern', s: 'Postural', also: '', d: 'A habitual pattern. It may point to how you sit, stand or hold your head over time, which could be adding to this area.' },
-    head: { n: 'Head-jaw chain', s: 'Head-jaw chain', also: 'Also called a craniocervical kinetic chain', d: 'A movement chain linking the jaw, neck and head. It may relate to habits such as jaw clenching or screen posture.' }
+    head: { n: 'Head-jaw axis', s: 'Head-jaw axis', also: '', d: 'An axis linking the jaw, neck and head down to the pelvis. It may relate to habits such as jaw clenching or screen posture.' }
   };
   var tyLast = null;
   function openTypePop(k, from) {
@@ -5555,10 +5606,9 @@ window.RecChainMap =
     var arcs = '', dots = '', labels = '', lastY = -99;
     list.forEach(function (o, ci) {
       var on = isOn(o.x.chain.id), d = '', prev = null, prevN = null, pen = null, cn = o.x.chain.nodes;
-      /* a segment is drawn only between two neighbouring points of the line (next to each other in the chain);
-         where points in between sit on another view or the line loops back, nothing is drawn across the gap */
+      /* connect the dots in order: a line joins spot 1 to 2, 2 to 3 and so on, only where both spots are on this view */
       o.pts.forEach(function (q) {
-        if (prev && Math.abs(cn.indexOf(q.n) - cn.indexOf(prevN)) === 1) {
+        if (prev && cn.indexOf(q.n) - cn.indexOf(prevN) === 1) {
           var mx = (prev.x + q.p.x) / 2, my = (prev.y + q.p.y) / 2, dx = q.p.x - prev.x, dy = q.p.y - prev.y, len = Math.sqrt(dx * dx + dy * dy) || 1, bow = len * 0.16 * (ci % 2 ? -1 : 1);
           d += (pen === prev ? '' : 'M' + prev.x.toFixed(1) + ',' + prev.y.toFixed(1) + ' ') + 'Q' + (mx - dy / len * bow).toFixed(1) + ',' + (my + dx / len * bow).toFixed(1) + ' ' + q.p.x.toFixed(1) + ',' + q.p.y.toFixed(1) + ' ';
           pen = q.p;
@@ -6429,8 +6479,9 @@ window.RecChainMap =
   /* Q1 (the primary symptom) is required; Q2 and Q3 are optional. There is no way past the first visit without Q1, so the
      "back" button exists only when editing from Recommendations (it discards edits and keeps the saved answers). */
   function setIntakeLabels(fromRecs) {
-    $('#inGo').textContent = fromRecs ? 'Update recommendations' : 'Continue to Body Map';
-    $('#inSkip').textContent = 'Back to recommendations';
+    var first = fromRecs && !intake.q1.trim();   /* first time: the questions come up when Get Recommendations is pressed */
+    $('#inGo').textContent = first ? 'Continue to recommendations' : fromRecs ? 'Update recommendations' : 'Continue to recommendations';
+    $('#inSkip').textContent = first ? 'Back to the body map' : 'Back to recommendations';
     $('#inSkip').hidden = !fromRecs;
   }
   function q1Error(show) {
@@ -6446,8 +6497,9 @@ window.RecChainMap =
     if (save) { if (!$('#inQ1').value.trim()) { q1Error(true); return; } q1Error(false); }
     if (save) intake = { q1: $('#inQ1').value.trim(), q2: $('#inQ2').value.trim(), q3: $('#inQ3').value.trim() };
     var back = intakeFrom === 'recs'; intakeFrom = ''; setIntakeLabels(false);
+    if (back && !save && !intake.q1.trim()) back = false;   /* leaving the first-time questions without answering returns to the map */
     $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); window.scrollTo(0, 0);
-    if (back && state.order.length) { renderRecs(); showRecs(); }
+    if (back && state.order.length) { renderRecs(); showRecs(); try { if (location.hash !== '#recommendations') location.hash = 'recommendations'; } catch (e) { } }
     if (save) persistNow();
   }
   /* the button works on its own click as well as on form submit: some embedded previews block form submission, which made it look dead */
@@ -6465,14 +6517,14 @@ window.RecChainMap =
     if (locked()) { openPaywall(); return; }
     if (!state.order.length) { toast('Select at least one area to get recommendations.'); return; }
     clearTimeout(toastTimer); $('#toast').hidden = true;
+    if (!intake.q1.trim()) { intakeFrom = 'recs'; setIntakeLabels(true); showIntake(); return; }   /* the three questions are asked here, once, before the first recommendations */
     renderRecs(); showRecs();
     try { if (location.hash !== '#recommendations') location.hash = 'recommendations'; } catch (e) { }
   }
   function closeRecs() { hideRecs(); try { if (location.hash === '#recommendations') location.hash = ''; } catch (e) { } }
   $('#btnRecs').addEventListener('click', openRecs);
-  showIntake();
   $('#rcBack').addEventListener('click', closeRecs); $('#rcBack2').addEventListener('click', closeRecs);
-  window.addEventListener('hashchange', function () { if (location.hash === '#recommendations') { if (state.order.length && !locked()) { renderRecs(); showRecs(); } else hideRecs(); } else hideRecs(); });
+  window.addEventListener('hashchange', function () { if (location.hash === '#recommendations') { if (state.order.length && !locked() && intake.q1.trim()) { renderRecs(); showRecs(); } else hideRecs(); } else hideRecs(); });
   $('#rcBody').addEventListener('click', function (e) {
     if (e.target.id !== 'rcCopy') return;
     var t = Array.prototype.map.call($('#rcBody').querySelectorAll('#rc-care li'), function (li) { return '- ' + li.textContent; }).join('\n');
@@ -6731,7 +6783,7 @@ window.RecChainMap =
   }
   function newMap() {
     persistNow().then(function () {
-      loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; closeDash(); intakeFrom = ''; setIntakeLabels(false); showIntake(); setView('front'); syncAcct();
+      loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; closeDash(); intakeFrom = ''; setIntakeLabels(false); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); setView('front'); syncAcct();
     });
   }
   function delMap(id) {
@@ -6756,7 +6808,7 @@ window.RecChainMap =
   $('#dashBack').addEventListener('click', closeDash);
   $('#dashOut').addEventListener('click', function () {
     persistNow().then(function () { return A.signOut(); }).then(function () {
-      loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; paywalled = false; closeDash(); intakeFrom = ''; setIntakeLabels(false); showIntake(); setView('front'); syncAcct();
+      loadSnapshot(blankSnap()); currentMapId = null; lastSig = ''; paywalled = false; closeDash(); intakeFrom = ''; setIntakeLabels(false); $('#intakePage').hidden = true; document.body.classList.remove('intake-open'); setView('front'); syncAcct();
     });
   });
 
