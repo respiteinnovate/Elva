@@ -2770,7 +2770,7 @@ if (false) {
             cur.push('q ' + iw.toFixed(2) + ' 0 0 ' + hs[j].toFixed(2) + ' ' + x0.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im' + (ix + 1) + ' Do Q');
           });
           si.forEach(function (ix) { var m = allImgs[ix]; if (m.note) line(m.title + ': ' + m.note, { size: 8.5, color: '#555555', indent: 8 }); });
-          line('Red line: the pattern.  Grey dashes: the line passing out of view.  Colored areas: spots you marked.  Orange dots: other points on the line to check.', { size: 8.5, color: '#555555', indent: 8 });
+          line('Red line: the pattern.  Colored areas: spots you marked.  Orange dots: other points on the line to check.', { size: 8.5, color: '#555555', indent: 8 });
         }
         line('You marked ' + c.nMarked + ' out of ' + c.nTotal + ' areas that sit along the ' + c.name + '.', { indent: 8 }); line(c.runs, { indent: 8 });
         if (an.lines && an.lines[c.trail]) { need(30); line('Line, in order: ' + an.lines[c.trail].items.map(function (i) { return i.label + (i.marked ? ' (marked)' : ''); }).join(' > '), { indent: 8, size: 9.5 }); }
@@ -5282,6 +5282,24 @@ window.RecChainMap =
     for (var i = 0; i < l.length; i++) if (l[i].chain.id === state.chain) return l[i];
     return null;
   }
+  /* each connected run of spots (spots that follow each other along the line, all on this view) is drawn as one smooth, gentle arc through them.
+     A run of two spots is a single gentle arc. Nothing is drawn between runs. */
+  function flowPath(runs) {
+    function unit(x, y) { var l = Math.sqrt(x * x + y * y) || 1; return { x: x / l, y: y / l }; }
+    return runs.map(function (r) {
+      var d = 'M' + r[0].x.toFixed(1) + ',' + r[0].y.toFixed(1) + ' ', i;
+      if (r.length === 2) {
+        var a = r[0], b = r[1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1, bow = len * 0.14;
+        return d + 'Q' + ((a.x + b.x) / 2 - dy / len * bow).toFixed(1) + ',' + ((a.y + b.y) / 2 + dx / len * bow).toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ' ';
+      }
+      for (i = 0; i < r.length - 1; i++) {
+        var p0 = r[i - 1] || r[i], p1 = r[i], p2 = r[i + 1], p3 = r[i + 2] || r[i + 1], L = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)) / 3,
+          t1 = unit(p2.x - p0.x, p2.y - p0.y), t2 = unit(p3.x - p1.x, p3.y - p1.y);
+        d += 'C' + (p1.x + t1.x * L).toFixed(1) + ',' + (p1.y + t1.y * L).toFixed(1) + ' ' + (p2.x - t2.x * L).toFixed(1) + ',' + (p2.y - t2.y * L).toFixed(1) + ' ' + p2.x.toFixed(1) + ',' + p2.y.toFixed(1) + ' ';
+      }
+      return d;
+    }).join('');
+  }
   function pt(n, view) {
     if (view === 'left' || view === 'right') return KE.sidePos[view][n] || null;
     var p = KE.pos[n];
@@ -5450,17 +5468,12 @@ window.RecChainMap =
     h += '<g fill="none" stroke="#222" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + shapes.map(function (s) { return '<path d="' + s.line + '"/>'; }).join('') + '</g>';
     (v.decos || []).forEach(function (d) { h += '<path d="' + d.d + '" fill="none" stroke="#6B6B6B" stroke-width=".9"/>'; });
     /* points that follow each other along the line are joined in red; where the line leaves this view and comes back, the gap is bridged by a faded grey connector */
-    var dr = '', dg = '';
-    function seg(a, b) {
-      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1, bow = len * 0.16;
-      return 'Q' + (mx - dy / len * bow).toFixed(1) + ',' + (my + dx / len * bow).toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ' ';
-    }
+    var dr = '', runs = [], cur = null;
     pts.forEach(function (q, i) {
-      if (!i) return; var a = pts[i - 1], adj = L.nodes.indexOf(q.n) - L.nodes.indexOf(a.n) <= 2; /* one hidden point between is just the line going round the body */
-      if (adj) dr += 'M' + a.p.x.toFixed(1) + ',' + a.p.y.toFixed(1) + ' ' + seg(a.p, q.p);
-      else dg += 'M' + a.p.x.toFixed(1) + ',' + a.p.y.toFixed(1) + ' ' + seg(a.p, q.p);
+      if (!i) return; var a = pts[i - 1];
+      if (L.nodes.indexOf(q.n) - L.nodes.indexOf(a.n) === 1) { if (!cur || cur[cur.length - 1] !== a.p) { cur = [a.p]; runs.push(cur); } cur.push(q.p); }
     });
-    if (dg) h += '<path d="' + dg + '" fill="none" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".55"/>';
+    dr = flowPath(runs);
     if (dr) h += '<path d="' + dr + '" fill="none" stroke="#D22B3C" stroke-width="2.4" stroke-linecap="round"/>';
     pts.forEach(function (q) {
       var hit = marked.indexOf(q.n) > -1 && (sel[q.n] || {});
@@ -5522,7 +5535,7 @@ window.RecChainMap =
     tabs.innerHTML = views.map(function (v) { return '<button type="button" role="tab" class="mi-tab" data-view="' + v + '" aria-selected="false">' + esc(VIEW_NAMES[v]) + '</button>'; }).join('');
     drawLine(first);
     $('#miM').textContent = L.items.map(function (x) { return x.label; }).join(' → ');
-    $('#miN').textContent = 'Coloured areas: the spots you marked on your map. Red line: the pattern. Grey dashes: the line passing out of view. Orange dots: other points on the line to check. Circled: ' + (it ? it.label : 'the part you tapped') + '. Tension or asymmetry anywhere along a line can influence the rest of it.';
+    $('#miN').textContent = 'Coloured areas: the spots you marked on your map. Red line: the pattern. Orange dots: other points on the line to check. Circled: ' + (it ? it.label : 'the part you tapped') + '. Tension or asymmetry anywhere along a line can influence the rest of it.';
     muscleOpener = opener || null;
     $('#muscleModal').hidden = false; $('#miX').focus();
   }
@@ -5550,7 +5563,9 @@ window.RecChainMap =
     var out = [];
     patterns().forEach(function (x) {
       var pts = x.chain.nodes.map(function (n) { return { n: n, p: pt(n, fig) }; }).filter(function (q) { return q.p; });
-      if (pts.length >= 2) out.push({ x: x, pts: pts });
+      var cn = x.chain.nodes, joins = 0;
+      for (var k = 1; k < pts.length; k++) if (cn.indexOf(pts[k].n) - cn.indexOf(pts[k - 1].n) === 1) joins++;
+      if (joins) out.push({ x: x, pts: pts });   /* a line is drawn on a view only where two of its numbered spots that follow each other are both on it */
     });
     /* at most 6 lines at a time (the strongest first); a line you have selected is always shown */
     var best = null; out.forEach(function (o) { if (!best || o.x.hits.length > best.x.hits.length) best = o; });   /* first (strongest) wins a tie */
@@ -5607,14 +5622,16 @@ window.RecChainMap =
     list.forEach(function (o, ci) {
       var on = isOn(o.x.chain.id), d = '', prev = null, prevN = null, pen = null, cn = o.x.chain.nodes;
       /* connect the dots in order: a line joins spot 1 to 2, 2 to 3 and so on, only where both spots are on this view */
+      var joined = {}, runs = [], run = null;
       o.pts.forEach(function (q) {
         if (prev && cn.indexOf(q.n) - cn.indexOf(prevN) === 1) {
-          var mx = (prev.x + q.p.x) / 2, my = (prev.y + q.p.y) / 2, dx = q.p.x - prev.x, dy = q.p.y - prev.y, len = Math.sqrt(dx * dx + dy * dy) || 1, bow = len * 0.16 * (ci % 2 ? -1 : 1);
-          d += (pen === prev ? '' : 'M' + prev.x.toFixed(1) + ',' + prev.y.toFixed(1) + ' ') + 'Q' + (mx - dy / len * bow).toFixed(1) + ',' + (my + dx / len * bow).toFixed(1) + ' ' + q.p.x.toFixed(1) + ',' + q.p.y.toFixed(1) + ' ';
-          pen = q.p;
+          if (pen !== prev) { run = [prev]; runs.push(run); }
+          run.push(q.p); pen = q.p; joined[prevN] = 1; joined[q.n] = 1;
         }
         prev = q.p; prevN = q.n;
       });
+      d = flowPath(runs);
+      o.pts = o.pts.filter(function (q) { return joined[q.n]; });   /* spots with no line to a neighbour on this view are not drawn here; they continue on another view */
       arcs += '<path class="cn-l t-' + tkey(o.x.chain.category) + (on ? ' on' : '') + '" d="' + d + '"/>';
       o.pts.forEach(function (q) {
         var hit = sel[q.n];
